@@ -1,0 +1,710 @@
+(() => {
+  'use strict';
+
+  const CFG = window.DBZ_CONFIG;
+  const Q = decodeData(window.DBZ_DATA);
+  const $ = (sel, root = document) => root.querySelector(sel);
+
+  const THEMES = {
+    'Dragon Ball': '#F08A1C',
+    'Dragon Ball Z': '#2059C7',
+    'Super et Daima': '#8A3FD1',
+    'GT / films et jeux': '#D2322B',
+    'Coulisses et lore': '#13917A',
+    'Neko Majin': '#E0508F',
+  };
+  const DIFFS = { Facile: 1, Moyen: 2, Difficile: 3 };
+
+  // ---------- Joueur : « lui » par défaut, « test » avec ?joueur=test ----------
+  const url = new URL(location.href);
+  const asked = url.searchParams.get('joueur');
+  if (asked === 'test' || asked === 'lui') {
+    localStorage.setItem('dbz_player', asked);
+    url.searchParams.delete('joueur');
+  }
+  const PLAYER = localStorage.getItem('dbz_player') || 'lui';
+  const TEST = PLAYER === 'test';
+  // En test, ?jour=2027-01-05 fait comme si on était ce jour-là (pour vérifier le mode 'date').
+  const fakeDay = url.searchParams.get('jour');
+  if (fakeDay && /^\d{4}-\d{2}-\d{2}$/.test(fakeDay)) sessionStorage.setItem('dbz_fake_day', fakeDay);
+  else if (fakeDay) sessionStorage.removeItem('dbz_fake_day'); // ?jour=non arrête la simulation
+  url.searchParams.delete('jour');
+  history.replaceState(null, '', url);
+  const FORCE_DATE = TEST ? sessionStorage.getItem('dbz_fake_day') : null;
+  const MODE = TEST ? (FORCE_DATE ? 'date' : 'suite') : CFG.UNLOCK_MODE;
+
+  const KEY_ANS = `dbz_answers_${PLAYER}`;
+  const KEY_PENDING = `dbz_pending_${PLAYER}`;
+  const KEY_WELCOME = `dbz_welcomed_${PLAYER}`;
+
+  const S = {
+    answers: readJSON(KEY_ANS, {}),
+    pending: readJSON(KEY_PENDING, []),
+    view: 'path',
+    filters: { theme: 'all', result: 'all', diff: 'all' },
+    sort: 'recent',
+  };
+
+  // ---------- Utilitaires ----------
+  function decodeData(b64) {
+    const key = 'kamehameha';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function readJSON(k, fallback) {
+    try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; }
+  }
+  function save() {
+    localStorage.setItem(KEY_ANS, JSON.stringify(S.answers));
+    localStorage.setItem(KEY_PENDING, JSON.stringify(S.pending));
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function today() {
+    if (FORCE_DATE) return FORCE_DATE;
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function frDate(iso, withYear = false) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}) });
+  }
+  function seeded(seed) {
+    return () => {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function choicesOf(q) {
+    const list = [q.a, ...q.w];
+    const rnd = seeded(q.id * 9973 + 17);
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  function chip(theme) { return `<span class="chip" style="--c:${THEMES[theme] || '#777'}">${esc(theme)}</span>`; }
+  function diffDots(d) {
+    const n = DIFFS[d] || 1;
+    return `<span class="diff" aria-label="Difficulté : ${esc(d)}">${[1, 2, 3].map((k) => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')} ${esc(d)}</span>`;
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function hostOf(link) { try { return new URL(link).hostname.replace(/^www\./, ''); } catch { return 'source'; } }
+
+  // ---------- Déblocage ----------
+  const isDone = (q) => Boolean(S.answers[q.id]);
+  function firstUnanswered() { return Q.findIndex((q) => !isDone(q)); }
+  function stateOf(i) {
+    const q = Q[i];
+    if (isDone(q)) return S.answers[q.id].ok ? 'ok' : 'ko';
+    if (MODE === 'suite') return i === firstUnanswered() ? 'open' : 'locked';
+    return q.date <= today() ? 'open' : 'locked';
+  }
+  function currentIndex() {
+    if (MODE === 'suite') return firstUnanswered();
+    const t = today();
+    const todayIdx = Q.findIndex((q) => q.date === t && !isDone(q));
+    if (todayIdx >= 0) return todayIdx;
+    const open = Q.findIndex((q, i) => stateOf(i) === 'open');
+    if (open >= 0) return open;
+    return Q.findIndex((q) => !isDone(q)); // prochaine à venir
+  }
+  function untilUnlock(q) {
+    const [y, m, d] = q.date.split('-').map(Number);
+    const ms = new Date(y, m - 1, d).getTime() - Date.now();
+    if (FORCE_DATE || ms <= 0) return `Le ${frDate(q.date)}`;
+    const h = Math.floor(ms / 3600000);
+    const min = Math.floor((ms % 3600000) / 60000);
+    if (h >= 48) return `Le ${frDate(q.date)}`;
+    return h > 0 ? `Dans ${h} h ${String(min).padStart(2, '0')}` : `Dans ${min} min`;
+  }
+
+  // ---------- Score ----------
+  function renderScore(bump) {
+    const done = Q.filter(isDone);
+    const ok = done.filter((q) => S.answers[q.id].ok).length;
+    $('#scoreText').textContent = `${ok} / ${done.length}`;
+    if (bump) {
+      const el = $('.score');
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  }
+
+  // ---------- Le chemin du Serpent ----------
+  const DY = 124;
+  const TOP = 260;
+  const BODY = 50; // largeur du corps du serpent
+  let layout = null;
+
+  function buildLayout() {
+    const W = Math.min(document.documentElement.clientWidth, 520);
+    const amp = Math.min(W * 0.27, 130);
+    const pts = Q.map((q, i) => ({ x: W / 2 + amp * Math.sin(i * 0.78), y: TOP + i * DY }));
+    const last = pts[pts.length - 1];
+    const start = { x: W / 2, y: 160 };
+    const head = { x: W / 2, y: last.y + 165 };
+    const H = head.y + 340;
+    return { W, H, pts, start, head };
+  }
+
+  const fmt = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+
+  // Courbe douce qui passe par tous les points (Catmull-Rom → Bézier).
+  function curve(points) {
+    const segs = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[i - 1] || points[i];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[i + 2] || p2;
+      segs.push([p1,
+        { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 },
+        { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 },
+        p2]);
+    }
+    const d = `M${fmt(points[0])}` + segs.map(([, c1, c2, p2]) => ` C${fmt(c1)} ${fmt(c2)} ${fmt(p2)}`).join('');
+    return { d, segs };
+  }
+
+  // Point et direction sur un morceau de courbe.
+  function along([a, b, c, e], t) {
+    const u = 1 - t;
+    const x = u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * e.x;
+    const y = u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * e.y;
+    const dx = 3 * u * u * (b.x - a.x) + 6 * u * t * (c.x - b.x) + 3 * t * t * (e.x - c.x);
+    const dy = 3 * u * u * (b.y - a.y) + 6 * u * t * (c.y - b.y) + 3 * t * t * (e.y - c.y);
+    const l = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / l, ty: dy / l };
+  }
+
+  // Nageoires pointues des deux côtés du corps, couchées vers la queue.
+  function fins(segs) {
+    const h = BODY / 2 + 1;
+    let d = '';
+    segs.forEach((s, k) => {
+      if (k === 0) return;
+      for (let t = 0.1; t < 1; t += 0.2) for (const side of [1, -1]) {
+        const p = along(s, t);
+        const nx = -p.ty * side;
+        const ny = p.tx * side;
+        const a = { x: p.x + nx * h - p.tx * 9, y: p.y + ny * h - p.ty * 9 };
+        const b = { x: p.x + nx * h + p.tx * 9, y: p.y + ny * h + p.ty * 9 };
+        const tip = { x: p.x + nx * (h + 16) - p.tx * 13, y: p.y + ny * (h + 16) - p.ty * 13 };
+        d += `M${fmt(a)}L${fmt(tip)}L${fmt(b)}Z`;
+      }
+    });
+    return `<path d="${d}" fill="#4C7CC2" stroke="#1F3F73" stroke-width="3" stroke-linejoin="round"/>`;
+  }
+
+  function puff(x, y, s) {
+    return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)}) scale(${s.toFixed(2)})">
+      <ellipse cx="0" cy="16" rx="70" ry="20" fill="#E2680A"/>
+      <circle cx="-40" cy="4" r="24" fill="#FFA626"/><circle cx="-6" cy="-10" r="34" fill="#FFA626"/>
+      <circle cx="32" cy="2" r="26" fill="#FFA626"/><ellipse cx="0" cy="12" rx="66" ry="16" fill="#FFA626"/>
+      <circle cx="-14" cy="-20" r="20" fill="#FFC448"/><circle cx="24" cy="-6" r="13" fill="#FFC448"/><circle cx="-44" cy="-4" r="12" fill="#FFC448"/>
+      <circle cx="-20" cy="-26" r="9" fill="#FFE287"/>
+    </g>`;
+  }
+
+  function palace(x, y) {
+    const wall = 'fill="#FFF3E2" stroke="var(--ink)" stroke-width="3"';
+    const roof = 'fill="#E5433B" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"';
+    return `<g transform="translate(${x},${y})">
+      <ellipse cx="0" cy="6" rx="116" ry="16" fill="#C9560A" opacity=".55"/>
+      <rect x="-94" y="-34" width="34" height="34" ${wall}/><rect x="60" y="-34" width="34" height="34" ${wall}/>
+      <path d="M-102,-32 L-52,-32 L-64,-50 L-90,-50 Z" ${roof}/><path d="M52,-32 L102,-32 L90,-50 L64,-50 Z" ${roof}/>
+      <rect x="-64" y="-46" width="128" height="46" ${wall}/>
+      <g fill="#7A1E14"><rect x="-52" y="-34" width="10" height="13" rx="2"/><rect x="-32" y="-34" width="10" height="13" rx="2"/>
+        <rect x="22" y="-34" width="10" height="13" rx="2"/><rect x="42" y="-34" width="10" height="13" rx="2"/></g>
+      <path d="M-13,0 V-20 A13,13 0 0 1 13,-20 V0 Z" fill="#7A1E14"/>
+      <path d="M-82,-42 L82,-42 L64,-62 L-64,-62 Z" ${roof}/>
+      <rect x="-36" y="-84" width="72" height="24" ${wall}/>
+      <path d="M-50,-80 L50,-80 L34,-98 L-34,-98 Z" ${roof}/>
+      <rect x="-14" y="-112" width="28" height="16" ${wall}/>
+      <path d="M-26,-108 L26,-108 L0,-130 Z" ${roof}/>
+      <circle cx="0" cy="-133" r="5" fill="#FFD54F" stroke="var(--ink)" stroke-width="3"/>
+    </g>`;
+  }
+
+  function snakeHead(x, y) {
+    const edge = 'stroke="#1F3F73" stroke-width="5" stroke-linejoin="round"';
+    return `<g transform="translate(${x},${y})">
+      <path d="M-28,-34 Q-50,-76 -24,-100 Q-32,-66 -10,-44 Z M28,-34 Q50,-76 24,-100 Q32,-66 10,-44 Z" fill="#FFE9A8" ${edge}/>
+      <path d="M-54,-8 L-92,-30 L-72,8 Z M54,-8 L92,-30 L72,8 Z" fill="#4C7CC2" ${edge}/>
+      <path d="M-36,46 Q-82,48 -100,92 M36,46 Q82,48 100,92" fill="none" stroke="#FFF3D6" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="0" rx="58" ry="50" fill="url(#scales)" stroke="#1F3F73" stroke-width="6"/>
+      <ellipse cx="0" cy="-12" rx="38" ry="22" fill="#D6EBFF" opacity=".35"/>
+      <ellipse cx="0" cy="44" rx="40" ry="30" fill="#8FBBEE" stroke="#1F3F73" stroke-width="6"/>
+      <path d="M-48,-18 Q-30,-34 -8,-20 M48,-18 Q30,-34 8,-20" fill="none" stroke="#1F3F73" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="-26" cy="-3" rx="12" ry="14" fill="#FFD54F" stroke="#1F3F73" stroke-width="4"/>
+      <ellipse cx="26" cy="-3" rx="12" ry="14" fill="#FFD54F" stroke="#1F3F73" stroke-width="4"/>
+      <ellipse cx="-25" cy="-1" rx="3.5" ry="9" fill="var(--ink)"/><ellipse cx="25" cy="-1" rx="3.5" ry="9" fill="var(--ink)"/>
+      <ellipse cx="-11" cy="56" rx="4" ry="6" fill="#1F3F73"/><ellipse cx="11" cy="56" rx="4" ry="6" fill="#1F3F73"/>
+    </g>`;
+  }
+
+  function planet(x, y) {
+    return `<g transform="translate(${x},${y})">
+      <ellipse cx="0" cy="74" rx="96" ry="16" fill="#C9560A" opacity=".55"/>
+      <circle cx="0" cy="0" r="66" fill="#56B947" stroke="var(--ink)" stroke-width="5"/>
+      <path d="M-66,0 A66,66 0 0 0 66,0 A66,40 0 0 1 -66,0Z" fill="#3C8F33"/>
+      <circle cx="-22" cy="-26" r="14" fill="#9BE07F" opacity=".7"/>
+      <rect x="-14" y="-92" width="34" height="28" rx="4" fill="#FFF3D6" stroke="var(--ink)" stroke-width="4"/>
+      <path d="M-22,-90 Q3,-120 28,-90 Z" fill="#E5433B" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="-2" y="-80" width="10" height="16" fill="#6B3A10"/>
+      <rect x="34" y="-92" width="6" height="26" fill="#6B3A10"/>
+      <circle cx="37" cy="-100" r="16" fill="#2F9E44" stroke="var(--ink)" stroke-width="4"/>
+    </g>`;
+  }
+
+  function renderPath(scrollToCurrent) {
+    layout = buildLayout();
+    const { W, H, pts, start, head } = layout;
+    const road = $('#road');
+    road.style.height = `${H}px`;
+
+    const { d, segs } = curve([start, ...pts, { x: head.x, y: head.y - 30 }]);
+    const rnd = seeded(42);
+
+    // Gros nuages au fond, sur les bords.
+    let back = '';
+    for (let y = 300; y < H - 200; y += 190) {
+      const side = rnd() > 0.5 ? 1 : -1;
+      back += puff(W / 2 + side * (W * 0.42 + rnd() * 30), y + rnd() * 80, 0.7 + rnd() * 0.5);
+    }
+    // Petits nuages qui passent devant le serpent, pour la profondeur.
+    let front = '';
+    segs.forEach((s, k) => {
+      if (k % 3 !== 2 || k > segs.length - 3) return;
+      const p = along(s, 0.5);
+      const side = rnd() > 0.5 ? 1 : -1;
+      const off = BODY / 2 + 16;
+      front += puff(p.x - p.ty * side * off, p.y + p.tx * side * off + 8, 0.36 + rnd() * 0.14);
+    });
+
+    const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+      <defs>
+        <pattern id="scales" width="22" height="16" patternUnits="userSpaceOnUse">
+          <rect width="22" height="16" fill="#6C9EDC"/>
+          <path d="M0,8 A11,11 0 0 0 22,8 M-11,0 A11,11 0 0 0 11,0 M11,0 A11,11 0 0 0 33,0 M-11,16 A11,11 0 0 0 11,16 M11,16 A11,11 0 0 0 33,16"
+            fill="none" stroke="#3D6BAD" stroke-width="1.6" opacity=".8"/>
+        </pattern>
+      </defs>
+      ${back}
+      <path d="${d}" fill="none" stroke="rgba(170,60,0,.45)" stroke-width="${BODY + 16}" stroke-linecap="round" transform="translate(8,18)"/>
+      ${fins(segs)}
+      <path d="${d}" fill="none" stroke="#1F3F73" stroke-width="${BODY + 7}" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="url(#scales)" stroke-width="${BODY}" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="#2F5B98" stroke-width="${BODY}" stroke-dasharray="3 25" opacity=".5"/>
+      <path d="${d}" fill="none" stroke="#D6EBFF" stroke-width="11" stroke-linecap="round" opacity=".45"/>
+      ${front}
+      ${palace(start.x, start.y + 6)}
+      ${snakeHead(head.x, head.y)}
+      ${planet(head.x, head.y + 200)}
+    </svg>`;
+
+    const cur = currentIndex();
+    const nodes = Q.map((q, i) => {
+      const st = stateOf(i);
+      const isCur = i === cur && !isDone(q);
+      let bubble = '';
+      if (isCur && st === 'open') {
+        const label = MODE === 'suite' ? 'À toi !' : q.date === today() ? 'Question du jour' : 'À rattraper';
+        bubble = `<span class="bubble">${label}</span>`;
+      } else if (isCur && st === 'locked') {
+        bubble = `<span class="bubble is-wait" data-wait="${i}">${untilUnlock(q)}</span>`;
+      }
+      const badge = st === 'ok'
+        ? '<span class="badge"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+        : st === 'ko'
+          ? '<span class="badge"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span>'
+          : st === 'locked' && !isCur
+            ? '<span class="badge"><svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#E6E0F5"/><path d="M5.2 7V5.4a2.8 2.8 0 015.6 0V7" fill="none" stroke="#E6E0F5" stroke-width="2"/></svg></span>'
+            : '';
+      const stateLabel = { ok: 'bonne réponse', ko: 'mauvaise réponse', open: 'à jouer', locked: 'verrouillée' }[st];
+      return `<button type="button" class="node is-${st}${isCur ? ' is-current' : ''}" data-i="${i}"
+        style="left:${pts[i].x}px;top:${pts[i].y}px" aria-label="Question ${i + 1}, ${stateLabel}">
+        <span class="ball"><span class="star"></span><span class="num">${i + 1}</span></span>${badge}${bubble}</button>`;
+    }).join('');
+
+    const labels = `<span class="road-label" style="left:${head.x}px;top:${head.y + 285}px">Arrivée</span>`;
+
+    road.innerHTML = svg + labels + nodes;
+
+    if (scrollToCurrent) {
+      const target = pts[Math.max(0, cur)] || pts[0];
+      const y = target.y + $('#pathView').offsetTop - window.innerHeight * 0.45;
+      window.scrollTo({ top: Math.max(0, y), behavior: scrollToCurrent === 'smooth' ? 'smooth' : 'auto' });
+    }
+  }
+
+  $('#road').addEventListener('click', (e) => {
+    const btn = e.target.closest('.node');
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    const st = stateOf(i);
+    if (st === 'locked') {
+      if (MODE === 'suite') toast(`Réponds d'abord à la question ${firstUnanswered() + 1}.`);
+      else toast(`Cette question se débloque le ${frDate(Q[i].date)}.`);
+      return;
+    }
+    openQuestion(i);
+  });
+
+  // ---------- Écran question ----------
+  let lastScroll = 0;
+
+  function openQuestion(i) {
+    const q = Q[i];
+    const done = S.answers[q.id];
+    lastScroll = window.scrollY;
+    const quiz = $('#quiz');
+    quiz.hidden = false;
+    document.body.style.overflow = 'hidden';
+    quiz.scrollTop = 0;
+
+    quiz.innerHTML = `<div class="quiz-inner">
+      <div class="quiz-top">
+        <button type="button" class="back" data-close><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${S.view === 'history' ? 'Historique' : 'Chemin'}</button>
+        <span class="qnum">Question ${i + 1}</span>
+      </div>
+      <article class="panel q-panel">
+        <div class="meta">${chip(q.t)}${diffDots(q.d)}</div>
+        <h2 class="q-text" id="qText">${esc(q.q)}</h2>
+      </article>
+      ${done ? '' : `<div class="think" id="think">
+        <p>Prends le temps d'y réfléchir. Tu as une idée ?</p>
+        <button type="button" class="btn btn-primary" id="reveal">Voir les réponses</button>
+      </div>`}
+      <div class="answers" id="answers"></div>
+      <div class="verdict" id="verdict"></div>
+      <div id="after"></div>
+    </div>`;
+
+    quiz.querySelector('[data-close]').addEventListener('click', closeQuestion);
+    if (done) {
+      showAnswers(q, done.chosen, true);
+    } else {
+      $('#reveal').addEventListener('click', () => {
+        $('#think').remove();
+        showAnswers(q, null, false);
+      });
+    }
+  }
+
+  function showAnswers(q, chosen, review) {
+    const box = $('#answers');
+    const letters = ['A', 'B', 'C', 'D'];
+    box.innerHTML = choicesOf(q).map((c, k) =>
+      `<button type="button" class="answer" data-c="${esc(c)}" style="animation-delay:${review ? 0 : k * 110}ms">
+        <span class="letter">${letters[k]}</span><span>${esc(c)}</span></button>`).join('');
+    if (review) {
+      markAnswers(q, chosen);
+      showVerdict(q, chosen, true);
+      return;
+    }
+    box.addEventListener('click', (e) => {
+      const btn = e.target.closest('.answer');
+      if (!btn || btn.disabled) return;
+      const choice = btn.dataset.c;
+      const ok = choice === q.a;
+      record(q, choice, ok);
+      markAnswers(q, choice);
+      if (navigator.vibrate) navigator.vibrate(ok ? 40 : [60, 50, 60]);
+      showVerdict(q, choice, false);
+    });
+  }
+
+  function markAnswers(q, chosen) {
+    $('#answers').querySelectorAll('.answer').forEach((b) => {
+      b.disabled = true;
+      b.style.animationDelay = '0ms';
+      const c = b.dataset.c;
+      if (c === q.a) b.classList.add('is-right');
+      else if (c === chosen) b.classList.add('is-wrong');
+      else b.classList.add('is-dim');
+      if (c === chosen) b.insertAdjacentHTML('beforeend', '<span class="tag">Ton choix</span>');
+    });
+  }
+
+  function showVerdict(q, chosen, review) {
+    const ok = chosen === q.a;
+    const v = $('#verdict');
+    v.className = `verdict ${ok ? 'ok' : 'ko'}${review ? ' review' : ''}`;
+    v.innerHTML = `${ok && !review ? '<div class="burst"></div>' : ''}
+      <div class="verdict-text">${ok ? 'Bonne réponse !' : 'Raté !'}</div>
+      ${ok ? '' : `<div class="verdict-sub">La bonne réponse était : <b>${esc(q.a)}</b></div>`}`;
+
+    $('#after').innerHTML = `<article class="panel anecdote" style="animation-delay:${review ? 0 : 450}ms">
+        <h3>Le savais-tu ?</h3>
+        <p>${esc(q.n)}</p>
+        ${q.s ? `<a class="source" href="${esc(q.s)}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path d="M9 2h5v5M14 2L7 9M12 9.5V14H2V4h4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Voir la source <small>${esc(hostOf(q.s))}</small></a>` : ''}
+      </article>
+      <button type="button" class="btn btn-primary" data-close style="margin-top:22px">${S.view === 'history' ? "Retour à l'historique" : 'Retour au chemin'}</button>`;
+    $('#after [data-close]').addEventListener('click', closeQuestion);
+    if (!review) setTimeout(() => $('#verdict').scrollIntoView({ behavior: 'smooth', block: 'start' }), 700);
+  }
+
+  function closeQuestion() {
+    const quiz = $('#quiz');
+    quiz.hidden = true;
+    quiz.innerHTML = '';
+    document.body.style.overflow = '';
+    if (S.view === 'path') {
+      renderPath(false);
+      window.scrollTo(0, lastScroll);
+      const cur = currentIndex();
+      const node = $(`.node[data-i="${cur}"]`);
+      if (node && justAnswered) {
+        node.classList.add('pop');
+        const r = node.getBoundingClientRect();
+        if (r.top < 80 || r.bottom > window.innerHeight - 90) {
+          window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.45, behavior: 'smooth' });
+        }
+      }
+    } else {
+      renderHistory();
+    }
+    justAnswered = false;
+  }
+
+  // ---------- Sauvegarde : téléphone + base en ligne ----------
+  let justAnswered = false;
+
+  function record(q, choice, ok) {
+    const entry = { chosen: choice, ok, at: new Date().toISOString() };
+    S.answers[q.id] = entry;
+    S.pending.push({ question_id: q.id, chosen: choice, is_correct: ok, answered_at: entry.at });
+    save();
+    justAnswered = true;
+    renderScore(true);
+    flush();
+  }
+
+  const API = `${CFG.SUPABASE_URL}/rest/v1/answers`;
+  const HEADERS = { apikey: CFG.SUPABASE_KEY, 'Content-Type': 'application/json' };
+  let flushing = false;
+
+  async function flush() {
+    if (flushing || !S.pending.length) return;
+    flushing = true;
+    try {
+      const batch = S.pending.slice();
+      const res = await fetch(`${API}?on_conflict=player,question_id`, {
+        method: 'POST',
+        headers: { ...HEADERS, Prefer: 'return=minimal,resolution=ignore-duplicates' },
+        body: JSON.stringify(batch.map((p) => ({ player: PLAYER, ...p }))),
+      });
+      if (res.ok) {
+        S.pending = S.pending.slice(batch.length);
+        save();
+      }
+    } catch { /* hors ligne : on réessaiera */ }
+    flushing = false;
+  }
+
+  async function pull() {
+    try {
+      const res = await fetch(`${API}?player=eq.${PLAYER}&select=question_id,chosen,is_correct,answered_at`, { headers: HEADERS });
+      if (!res.ok) return false;
+      const rows = await res.json();
+      let changed = false;
+      for (const r of rows) {
+        const local = S.answers[r.question_id];
+        if (!local || local.chosen !== r.chosen) {
+          S.answers[r.question_id] = { chosen: r.chosen, ok: r.is_correct, at: r.answered_at };
+          changed = true;
+        }
+      }
+      // Une réponse gardée sur le téléphone mais absente en ligne est renvoyée.
+      const online = new Set(rows.map((r) => r.question_id));
+      for (const [id, a] of Object.entries(S.answers)) {
+        if (!online.has(Number(id)) && !S.pending.some((p) => p.question_id === Number(id))) {
+          S.pending.push({ question_id: Number(id), chosen: a.chosen, is_correct: a.ok, answered_at: a.at });
+        }
+      }
+      save();
+      return changed;
+    } catch { return false; }
+  }
+
+  // ---------- Historique ----------
+  function renderHistory() {
+    const view = $('#historyView');
+    const done = Q.map((q, i) => ({ q, i, a: S.answers[q.id] })).filter((x) => x.a);
+    const ok = done.filter((x) => x.a.ok).length;
+
+    if (!done.length) {
+      view.innerHTML = `<div class="empty">
+        <p>Aucune question jouée pour l'instant. La première t'attend sur le chemin.</p>
+        <button type="button" class="btn btn-primary" data-go="path">Aller au chemin</button></div>`;
+      return;
+    }
+
+    const pct = Math.round((ok / done.length) * 100);
+    const themeRows = Object.keys(THEMES).map((t) => {
+      const list = done.filter((x) => x.q.t === t);
+      if (!list.length) return '';
+      const good = list.filter((x) => x.a.ok).length;
+      return `<div class="theme-row" style="--c:${THEMES[t]}"><span>${esc(t)}</span><span>${good} / ${list.length}</span>
+        <span class="bar"><i style="width:${(good / list.length) * 100}%"></i></span></div>`;
+    }).join('');
+
+    const f = S.filters;
+    const fchip = (group, value, label, color) =>
+      `<button type="button" class="fchip${f[group] === value ? ' is-on' : ''}" data-f="${group}" data-v="${esc(value)}"${color ? ` style="--c:${color}"` : ''}>${esc(label)}</button>`;
+
+    let list = done.filter((x) =>
+      (f.theme === 'all' || x.q.t === f.theme) &&
+      (f.result === 'all' || (f.result === 'ok') === x.a.ok) &&
+      (f.diff === 'all' || x.q.d === f.diff));
+    list.sort(S.sort === 'recent' ? (a, b) => b.a.at.localeCompare(a.a.at) : (a, b) => a.i - b.i);
+
+    const items = list.map(({ q, i, a }) => `<button type="button" class="panel h-item ${a.ok ? 'ok' : 'ko'}" data-i="${i}">
+        <span class="h-num">${i + 1}</span>
+        <span>
+          <div class="h-q">${esc(q.q)}</div>
+          <div class="h-a">${a.ok
+            ? `<span class="good">${esc(q.a)}</span>`
+            : `<span class="bad">${esc(a.chosen)}</span><br>Bonne réponse : <span class="good">${esc(q.a)}</span>`}</div>
+          <div class="h-meta">${chip(q.t)}${diffDots(q.d)}<span class="h-date">${frDate(q.date, true)}</span></div>
+        </span></button>`).join('');
+
+    const filtersOn = f.theme !== 'all' || f.result !== 'all' || f.diff !== 'all';
+
+    view.innerHTML = `
+      <div class="h-head">
+        <div class="h-big">${ok} <small>/ ${done.length}</small></div>
+        <p>${pct} % de bonnes réponses, ${done.length} question${done.length > 1 ? 's' : ''} jouée${done.length > 1 ? 's' : ''} sur ${Q.length}.</p>
+      </div>
+      <div class="panel themes">${themeRows}</div>
+      <div class="filters">
+        <div class="filter-row">${fchip('theme', 'all', 'Tous les thèmes')}${Object.keys(THEMES).map((t) => fchip('theme', t, t, THEMES[t])).join('')}</div>
+        <div class="filter-row">${fchip('result', 'all', 'Toutes')}${fchip('result', 'ok', 'Justes', '#2FBF55')}${fchip('result', 'ko', 'Fausses', '#E5433B')}
+          ${fchip('diff', 'all', 'Toutes difficultés')}${fchip('diff', 'Facile', 'Facile')}${fchip('diff', 'Moyen', 'Moyen')}${fchip('diff', 'Difficile', 'Difficile')}</div>
+      </div>
+      <div class="sort"><span>${list.length} question${list.length > 1 ? 's' : ''}</span>
+        <button type="button" data-sort>${S.sort === 'recent' ? 'Trier par numéro' : 'Trier par date de réponse'}</button></div>
+      <div class="h-list">${items || `<div class="empty"><p>Aucune question ne correspond à ces filtres.</p>
+        ${filtersOn ? '<button type="button" class="btn btn-primary" data-clear>Effacer les filtres</button>' : ''}</div>`}</div>`;
+  }
+
+  $('#historyView').addEventListener('click', (e) => {
+    const t = e.target;
+    const fb = t.closest('[data-f]');
+    if (fb) { S.filters[fb.dataset.f] = fb.dataset.v; renderHistory(); return; }
+    if (t.closest('[data-sort]')) { S.sort = S.sort === 'recent' ? 'num' : 'recent'; renderHistory(); return; }
+    if (t.closest('[data-clear]')) { S.filters = { theme: 'all', result: 'all', diff: 'all' }; renderHistory(); return; }
+    if (t.closest('[data-go]')) { switchView('path'); return; }
+    const item = t.closest('.h-item');
+    if (item) openQuestion(Number(item.dataset.i));
+  });
+
+  // ---------- Navigation ----------
+  function switchView(v) {
+    if (v === S.view) {
+      if (v === 'path') renderPath('smooth');
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    S.view = v;
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('is-active', t.dataset.view === v));
+    $('#pathView').hidden = v !== 'path';
+    $('#historyView').hidden = v !== 'history';
+    if (v === 'path') renderPath(true);
+    else { renderHistory(); window.scrollTo(0, 0); }
+  }
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchView(t.dataset.view)));
+  $('#brandBtn').addEventListener('click', () => switchView('path'));
+
+  // ---------- Accueil et mode test ----------
+  if (!localStorage.getItem(KEY_WELCOME)) {
+    $('#welcomeTitle').textContent = CFG.WELCOME_TITLE.replace(/ ([!?:;])/g, '\u00A0$1');
+    $('#welcomeText').textContent = CFG.WELCOME_TEXT;
+    $('#welcome').hidden = false;
+    $('#welcomeGo').addEventListener('click', () => {
+      localStorage.setItem(KEY_WELCOME, '1');
+      $('#welcome').hidden = true;
+    });
+  }
+
+  if (TEST) {
+    const badge = $('#testBadge');
+    badge.hidden = false;
+    if (FORCE_DATE) badge.textContent = frDate(FORCE_DATE);
+    badge.addEventListener('click', () => { $('#testMenu').hidden = false; });
+    $('#testClose').addEventListener('click', () => { $('#testMenu').hidden = true; });
+    $('#testReset').addEventListener('click', async () => {
+      // On vide d'abord le téléphone, sinon une synchro en cours renverrait les réponses en ligne.
+      const backup = { answers: S.answers, pending: S.pending };
+      S.answers = {}; S.pending = []; save();
+      try {
+        const res = await fetch(`${API}?player=eq.test`, { method: 'DELETE', headers: HEADERS });
+        if (!res.ok) throw new Error();
+      } catch {
+        Object.assign(S, backup); save();
+        toast("Pas de connexion : réessaie quand tu as du réseau.");
+        return;
+      }
+      localStorage.removeItem(KEY_WELCOME);
+      $('#testMenu').hidden = true;
+      renderScore(); renderPath(true);
+      if (S.view === 'history') renderHistory();
+      toast('Réponses de test effacées.');
+    });
+  }
+
+  // ---------- Démarrage ----------
+  renderScore();
+  renderPath(true);
+
+  pull().then((changed) => {
+    flush();
+    if (changed && $('#quiz').hidden) {
+      renderScore();
+      if (S.view === 'path') renderPath(true); else renderHistory();
+    }
+  });
+  window.addEventListener('online', flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { flush(); if ($('#quiz').hidden && S.view === 'path') renderPath(false); }
+  });
+
+  let resizeTimer;
+  let lastW = document.documentElement.clientWidth;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const w = document.documentElement.clientWidth;
+      if (w !== lastW) { lastW = w; if (S.view === 'path') renderPath(false); }
+    }, 150);
+  });
+
+  // Compte à rebours de la prochaine question (mode 'date').
+  setInterval(() => {
+    const el = document.querySelector('[data-wait]');
+    if (!el) return;
+    const i = Number(el.dataset.wait);
+    if (stateOf(i) === 'open' && $('#quiz').hidden) renderPath(false);
+    else el.textContent = untilUnlock(Q[i]);
+  }, 30000);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();

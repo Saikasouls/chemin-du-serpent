@@ -1,0 +1,38 @@
+# Le chemin du Serpent
+
+Une question Dragon Ball par jour, sur un chemin du Serpent façon Duolingo.
+
+## Tester sur ton iPhone
+
+Ouvre le lien de l'appli dans Safari en ajoutant `?joueur=test` à la fin, par exemple
+`https://TON-COMPTE.github.io/chemin-du-serpent/?joueur=test`.
+
+- Un badge « Test » apparaît en haut : tes réponses sont gardées à part et ne comptent pas dans son score.
+- Appuie sur le badge pour effacer tes réponses de test et recommencer.
+- Pour simuler un jour précis (vérifier le déblocage par date) : ajoute `?jour=2027-01-05`. Pour arrêter : `?jour=non`.
+- Pour repasser en joueur normal sur ce téléphone : `?joueur=lui`.
+
+## Passer au déblocage jour par jour
+
+Dans `js/config.js`, remplace `UNLOCK_MODE: 'suite'` par `UNLOCK_MODE: 'date'`.
+Chaque question s'ouvre alors à minuit le jour de sa colonne Date ; les jours manqués restent rattrapables.
+
+## Modifier les questions
+
+1. Modifie `questions.json` (une ligne par question, dans l'ordre des colonnes de la feuille :
+   N°, Date, Question, Bonne réponse, 3 mauvais choix, Univers, Difficulté, Anecdote, Source).
+2. Lance `node tools/build-data.mjs` : il régénère `js/data.js`, où les réponses sont brouillées.
+3. Dans `sw.js`, change `VERSION` (par exemple `serpent-v2`) pour que les téléphones prennent la nouvelle version.
+
+`questions.json` n'est pas mis en ligne (voir `.gitignore`), pour qu'on ne puisse pas y lire les réponses.
+
+## Où sont gardées ses réponses
+
+Dans la base Supabase « Quiz DBZ », table `answers` (une ligne par question jouée).
+Les réponses sont aussi gardées sur son téléphone et renvoyées dès qu'il retrouve du réseau.
+Une réponse envoyée ne peut ni être modifiée ni effacée depuis l'appli.
+
+## L'installer comme une appli
+
+- Android (Chrome) : ouvrir le lien, menu ⋮, « Ajouter à l'écran d'accueil ».
+- iPhone (Safari) : bouton Partager, « Sur l'écran d'accueil ».
