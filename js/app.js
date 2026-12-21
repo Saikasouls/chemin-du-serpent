@@ -567,7 +567,7 @@
     if (!done.length) {
       view.innerHTML = `<div class="empty">
         <p>Aucune question jouée pour l'instant. La première t'attend sur le chemin.</p>
-        <button type="button" class="btn btn-primary" data-go="path">Aller au chemin</button></div>`;
+        <button type="button" class="btn btn-primary" data-go="path">Aller au chemin</button></div>${notifRowHTML()}`;
       return;
     }
 
@@ -619,7 +619,8 @@
       <div class="sort"><span>${list.length} question${list.length > 1 ? 's' : ''}</span>
         <button type="button" data-sort>${S.sort === 'recent' ? 'Trier par numéro' : 'Trier par date de réponse'}</button></div>
       <div class="h-list">${items || `<div class="empty"><p>Aucune question ne correspond à ces filtres.</p>
-        ${filtersOn ? '<button type="button" class="btn btn-primary" data-clear>Effacer les filtres</button>' : ''}</div>`}</div>`;
+        ${filtersOn ? '<button type="button" class="btn btn-primary" data-clear>Effacer les filtres</button>' : ''}</div>`}</div>
+      ${notifRowHTML()}`;
   }
 
   $('#historyView').addEventListener('click', (e) => {
@@ -629,9 +630,109 @@
     if (t.closest('[data-sort]')) { S.sort = S.sort === 'recent' ? 'num' : 'recent'; renderHistory(); return; }
     if (t.closest('[data-clear]')) { S.filters = { theme: 'all', result: 'all', diff: 'all' }; renderHistory(); return; }
     if (t.closest('[data-go]')) { switchView('path'); return; }
+    const nb = t.closest('[data-notif]');
+    if (nb) { if (nb.dataset.notif === 'on') enableNotif(); else disableNotif(); return; }
     const item = t.closest('.h-item');
     if (item) openQuestion(Number(item.dataset.i));
   });
+
+  // ---------- Notifications ----------
+  const SECURE = location.protocol === 'https:' || location.hostname === 'localhost';
+  const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+    && SECURE && !!CFG.PUSH_PUBLIC_KEY;
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const KEY_NOTIF_LATER = 'dbz_notif_later';
+  let pushSub = null;     // abonnement de ce téléphone
+  let pushKnown = false;  // on sait si ce téléphone est abonné
+
+  function rpc(fn, body) {
+    return fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: HEADERS, body: JSON.stringify(body) })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); });
+  }
+  function keyBytes(s) {
+    const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(b, (c) => c.charCodeAt(0));
+  }
+  function saveSub(sub) {
+    const k = sub.toJSON().keys;
+    return rpc('push_subscribe', { p_player: PLAYER, p_endpoint: sub.endpoint, p_p256dh: k.p256dh, p_auth: k.auth });
+  }
+
+  async function enableNotif() {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      toast(perm === 'denied' ? 'Notifications bloquées : autorise-les dans les réglages du téléphone.' : 'Pas de souci, tu pourras les activer plus tard.');
+      renderNotif();
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      pushSub = (await reg.pushManager.getSubscription())
+        || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(CFG.PUSH_PUBLIC_KEY) }));
+      await saveSub(pushSub);
+      SFX('unlock');
+      toast(today() < Q[0].date ? "C'est noté ! Première notification le 31 décembre à 8 h." : "C'est noté ! Rendez-vous chaque jour à 8 h.");
+    } catch {
+      toast("Impossible d'activer les notifications pour l'instant. Réessaie avec du réseau.");
+    }
+    renderNotif();
+  }
+
+  async function disableNotif() {
+    try {
+      if (pushSub) {
+        await rpc('push_unsubscribe', { p_endpoint: pushSub.endpoint });
+        await pushSub.unsubscribe();
+      }
+      pushSub = null;
+      toast('Notifications coupées.');
+    } catch {
+      toast('Pas de connexion : réessaie avec du réseau.');
+    }
+    renderNotif();
+  }
+
+  // Ligne « Notifications » en bas de l'historique.
+  function notifRowHTML() {
+    const bell = $('.notif-bell').outerHTML;
+    if (!PUSH_OK) {
+      if (!IOS) return '';
+      return `<div class="panel notif-row">${bell}<p><b>Notifications</b>Sur iPhone, ajoute d'abord l'appli à l'écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »).</p></div>`;
+    }
+    if (!pushKnown) return '';
+    if (Notification.permission === 'denied') {
+      return `<div class="panel notif-row">${bell}<p><b>Notifications bloquées</b>Autorise-les dans les réglages du téléphone pour recevoir la question du jour.</p></div>`;
+    }
+    return pushSub
+      ? `<div class="panel notif-row">${bell}<p><b>Notifications activées</b>Chaque jour à 8 h, et à 20 h si tu n'as pas répondu.</p><button type="button" data-notif="off">Couper</button></div>`
+      : `<div class="panel notif-row">${bell}<p><b>Notifications coupées</b>Reçois la question du jour à 8 h.</p><button type="button" class="on" data-notif="on">Activer</button></div>`;
+  }
+
+  function renderNotif() {
+    const show = PUSH_OK && pushKnown && !pushSub && Notification.permission === 'default'
+      && !localStorage.getItem(KEY_NOTIF_LATER) && S.view === 'path' && $('#welcome').hidden;
+    $('#notifCard').hidden = !show;
+    if (S.view === 'history' && $('#quiz').hidden) renderHistory();
+  }
+
+  $('#notifOn').addEventListener('click', () => { SFX('tap'); enableNotif(); });
+  $('#notifLater').addEventListener('click', () => {
+    localStorage.setItem(KEY_NOTIF_LATER, '1');
+    $('#notifCard').hidden = true;
+    toast("Tu pourras les activer plus tard depuis l'historique.");
+  });
+
+  if (PUSH_OK) {
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => {
+        pushSub = sub;
+        pushKnown = true;
+        if (sub) saveSub(sub).catch(() => {}); // on rappelle à la base que ce téléphone est abonné
+        renderNotif();
+      })
+      .catch(() => {});
+  }
 
   // ---------- Navigation ----------
   function switchView(v) {
@@ -646,6 +747,7 @@
     $('#historyView').hidden = v !== 'history';
     if (v === 'path') renderPath(true);
     else { renderHistory(); window.scrollTo(0, 0); }
+    renderNotif();
   }
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { SFX('tap'); switchView(t.dataset.view); }));
 
@@ -681,6 +783,7 @@
     $('#welcomeGo').addEventListener('click', () => {
       localStorage.setItem(KEY_WELCOME, '1');
       SFX('start');
+      setTimeout(renderNotif, 900);
       $('#welcome').hidden = true;
     });
   }
@@ -691,6 +794,15 @@
     if (FORCE_DATE) badge.textContent = frDate(FORCE_DATE);
     badge.addEventListener('click', () => { $('#testMenu').hidden = false; });
     $('#testClose').addEventListener('click', () => { $('#testMenu').hidden = true; });
+    $('#testPush').addEventListener('click', async () => {
+      if (!pushSub) { toast('Active d\'abord les notifications sur ce téléphone.'); return; }
+      try {
+        const r = await fetch(CFG.PUSH_FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ test: true }) });
+        const res = await r.json();
+        $('#testMenu').hidden = true;
+        toast(res.sent && res.sent.some((x) => x.ok) ? 'Notification envoyée : elle arrive dans quelques secondes.' : "L'envoi a échoué. Réactive les notifications et réessaie.");
+      } catch { toast('Pas de connexion : réessaie avec du réseau.'); }
+    });
     $('#testReset').addEventListener('click', async () => {
       // On vide d'abord le téléphone, sinon une synchro en cours renverrait les réponses en ligne.
       const backup = { answers: S.answers, pending: S.pending };
@@ -746,7 +858,7 @@
     else el.textContent = untilUnlock(Q[i]);
   }, 30000);
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if ('serviceWorker' in navigator && SECURE) {
     const hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then((reg) => {
       // À chaque retour sur l'appli, on regarde s'il y a une nouvelle version en ligne.

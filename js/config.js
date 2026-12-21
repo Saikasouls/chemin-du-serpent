@@ -14,4 +14,8 @@ window.DBZ_CONFIG = {
   // Base de données en ligne (Supabase) où sont gardées les réponses.
   SUPABASE_URL: 'https://gqukinmaytysenxkmhyf.supabase.co',
   SUPABASE_KEY: 'sb_publishable_ex4O81T4uVVCCPTH61JzhQ_vG9BxSOf',
+
+  // Notifications : clé publique (la clé secrète est rangée dans Supabase) et fonction d'envoi.
+  PUSH_PUBLIC_KEY: 'BG_E0Txdt-480qcQGvGlDkD7hRo15FAQ93AiZdEKYy1FFHxrdwCjboV5Tek-G_edSDAfRoRrvIdT3Wbtazd8BU0',
+  PUSH_FUNCTION_URL: 'https://gqukinmaytysenxkmhyf.supabase.co/functions/v1/daily-push',
 };

@@ -36,6 +36,15 @@ Chaque question s'ouvre alors à minuit le jour de sa colonne Date ; les jours m
 La musique démarre au premier toucher sur l'écran : les téléphones ne jouent aucun son avant.
 N'utilise que des musiques libres de droits : l'appli est publique.
 
+## Notifications
+
+- Chaque jour à 8 h (heure de Paris), une notification annonce la question du jour. À 20 h, un rappel part seulement s'il n'a pas encore répondu.
+- Il les active avec la carte « Une notification chaque jour ? » sur le chemin, ou plus tard en bas de l'historique.
+- Sur Android, ça marche directement dans Chrome. Sur iPhone, il faut d'abord ajouter l'appli à l'écran d'accueil.
+- En mode test, le badge Test propose « Recevoir une notification de test ».
+- L'envoi est fait par Supabase : la fonction `daily-push` (dossier `supabase/functions`), lancée toutes les heures par la tâche planifiée `question-du-jour`. Les clés secrètes sont dans le coffre (Vault) de Supabase, jamais dans ce dossier.
+- Si tu changes les dates ou les thèmes des questions, il faut aussi mettre à jour `supabase/functions/daily-push/days.ts` et redéployer la fonction.
+
 ## Où sont gardées ses réponses
 
 Dans la base Supabase « Quiz DBZ », table `answers` (une ligne par question jouée).

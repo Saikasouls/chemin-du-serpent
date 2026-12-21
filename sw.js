@@ -1,10 +1,10 @@
 // Garde une copie de l'appli pour qu'elle s'ouvre même sans réseau.
 // Avec du réseau, l'appli charge toujours la dernière version en ligne.
 // Change VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'serpent-v8';
+const VERSION = 'serpent-v9';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/musiques.js', 'js/sound.js', 'js/app.js',
-  'img/clouds.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'img/clouds.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
 ];
 
 self.addEventListener('install', (e) => {
@@ -52,5 +52,30 @@ self.addEventListener('fetch', (e) => {
     if (!cached) return fresh;
     const slow = new Promise((ok) => setTimeout(() => ok(cached), 4000));
     return Promise.race([fresh.catch(() => cached), slow]);
+  }));
+});
+
+// Notification de la question du jour (envoyée par Supabase à 8 h et 20 h).
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Le chemin du Serpent', {
+    body: d.body || "Ta question du jour t'attend.",
+    icon: 'icons/icon-192.png',
+    badge: 'icons/badge-96.png',
+    tag: d.tag || 'question-du-jour',
+    renotify: true,
+    vibrate: [80, 40, 80],
+    data: { url: d.url || './' },
+  }));
+});
+
+// Toucher la notification ouvre l'appli (ou la ramène au premier plan).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const scope = self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => c.url.startsWith(scope));
+    return open ? open.focus() : self.clients.openWindow(scope);
   }));
 });

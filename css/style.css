@@ -436,6 +436,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .welcome-ball::after { content: '★'; }
 
+/* ---------- Notifications ---------- */
+.notif-card {
+  position: fixed; z-index: 15; left: 12px; right: 12px; margin: 0 auto; max-width: 480px;
+  top: calc(var(--top-h) + var(--safe-t) + 12px);
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center;
+  padding: 14px 16px; animation: notifIn .45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.notif-card[hidden] { display: none; }
+.notif-bell { width: 40px; height: 40px; color: var(--ink); animation: ring 2.4s ease-in-out .6s infinite; transform-origin: 50% 15%; }
+.notif-card p { margin: 0; font-size: 15px; line-height: 1.35; }
+.notif-card p b { display: block; font-size: 17px; }
+.notif-actions { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.notif-actions .btn { flex: 1; padding-top: 10px; padding-bottom: 10px; }
+.notif-later { background: none; border: 0; font: inherit; font-weight: 800; color: var(--ink); opacity: .7; padding: 10px 8px; cursor: pointer; }
+@keyframes notifIn { from { opacity: 0; transform: translateY(-16px) scale(.96); } }
+@keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 82% { transform: rotate(-12deg); } 89% { transform: rotate(8deg); } 95% { transform: rotate(-4deg); } }
+
+.notif-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-top: 22px; }
+.notif-row .notif-bell { width: 30px; height: 30px; flex: none; animation: none; }
+.notif-row p { margin: 0; flex: 1; font-size: 15px; line-height: 1.35; }
+.notif-row p b { display: block; }
+.notif-row button { flex: none; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink);
+  font: inherit; font-weight: 800; padding: 6px 12px; cursor: pointer; color: var(--ink); }
+.notif-row button.on { background: var(--gi); color: #fff; }
+
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--tab-h) + var(--safe-b) + 18px); z-index: 80;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none;

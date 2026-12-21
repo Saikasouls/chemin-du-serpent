@@ -47,6 +47,15 @@
 
   <main id="historyView" class="view history-view" hidden></main>
 
+  <aside id="notifCard" class="notif-card panel" hidden>
+    <svg class="notif-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.5L4.2 16h15.6L18 12.5V9a6 6 0 0 0-6-6z" fill="#FFB52E" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 18.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <p><b>Une notification chaque jour ?</b> La question du jour à 8 h, et un rappel à 20 h si tu n'as pas encore répondu.</p>
+    <div class="notif-actions">
+      <button type="button" class="btn btn-primary" id="notifOn">Activer</button>
+      <button type="button" class="notif-later" id="notifLater">Plus tard</button>
+    </div>
+  </aside>
+
   <nav class="tabbar">
     <button type="button" class="tab is-active" data-view="path">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-4 4-4 7-7s2-6 7-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="5" cy="20" r="2.2" fill="currentColor"/><circle cx="19" cy="4" r="2.2" fill="currentColor"/></svg>
@@ -73,6 +82,7 @@
     <div class="welcome-card panel">
       <h1>Mode test</h1>
       <p>Tes réponses de test sont gardées à part : elles ne comptent pas dans son score.</p>
+      <button type="button" class="btn btn-primary" id="testPush">Recevoir une notification de test</button>
       <button type="button" class="btn btn-danger" id="testReset">Effacer mes réponses de test</button>
       <button type="button" class="btn btn-ghost" id="testClose">Fermer</button>
     </div>
