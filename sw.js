@@ -1,13 +1,17 @@
-// Garde l'appli en cache pour qu'elle s'ouvre vite, même sans réseau.
+// Garde une copie de l'appli pour qu'elle s'ouvre même sans réseau.
+// Avec du réseau, l'appli charge toujours la dernière version en ligne.
 // Change VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'serpent-v6';
+const VERSION = 'serpent-v7';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/musiques.js', 'js/sound.js', 'js/app.js',
   'img/clouds.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' : on prend les fichiers en ligne, pas une vieille copie du navigateur.
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -27,14 +31,26 @@ self.addEventListener('fetch', (e) => {
   const isFont = url.hostname.includes('fonts.g');
   if (url.origin !== location.origin && !isFont) return;
 
-  // On répond avec le cache tout de suite, et on met à jour en arrière-plan.
-  e.respondWith(
-    caches.open(VERSION).then(async (cache) => {
+  // Images et polices : la copie gardée suffit (elles ne changent pas).
+  const isCode = url.origin === location.origin && !/\.(png|jpg|jpeg|webp|svg|woff2?)$/i.test(url.pathname);
+  if (!isCode) {
+    e.respondWith(caches.open(VERSION).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: url.origin === location.origin });
-      const fresh = fetch(req)
-        .then((res) => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; })
-        .catch(() => cached);
-      return cached || fresh;
-    })
-  );
+      return cached || fetch(req).then((res) => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; });
+    }));
+    return;
+  }
+
+  // Page, code et styles : d'abord la version en ligne (toujours à jour),
+  // la copie gardée seulement sans réseau ou si le réseau traîne trop.
+  e.respondWith(caches.open(VERSION).then(async (cache) => {
+    const cached = await cache.match(req, { ignoreSearch: true });
+    const fresh = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    });
+    if (!cached) return fresh;
+    const slow = new Promise((ok) => setTimeout(() => ok(cached), 4000));
+    return Promise.race([fresh.catch(() => cached), slow]);
+  }));
 });

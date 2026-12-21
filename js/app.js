@@ -747,6 +747,18 @@
   }, 30000);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // À chaque retour sur l'appli, on regarde s'il y a une nouvelle version en ligne.
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // Nouvelle version installée : on recharge, sauf si une question est ouverte.
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadSW || reloaded) return;
+      const go = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+      if ($('#quiz').hidden) go();
+      else $('#quiz').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) setTimeout(go, 50); });
+    });
   }
 })();
