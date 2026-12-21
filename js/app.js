@@ -461,7 +461,7 @@
     $('#after').innerHTML = `<article class="panel anecdote" style="animation-delay:${review ? 0 : 450}ms">
         <h3>Le savais-tu ?</h3>
         <p>${txt(q.n)}</p>
-        ${q.s ? `<a class="source" href="${esc(q.s)}" target="_blank" rel="noopener">
+        ${/^https?:\/\//.test(q.s || '') ? `<a class="source" href="${esc(q.s)}" target="_blank" rel="noopener">
           <svg viewBox="0 0 16 16"><path d="M9 2h5v5M14 2L7 9M12 9.5V14H2V4h4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Voir la source <small>${esc(hostOf(q.s))}</small></a>` : ''}
       </article>

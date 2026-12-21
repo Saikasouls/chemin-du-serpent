@@ -43,7 +43,7 @@ N'utilise que des musiques libres de droits : l'appli est publique.
 - Sur Android, ça marche directement dans Chrome. Sur iPhone, il faut d'abord ajouter l'appli à l'écran d'accueil.
 - En mode test, le badge Test propose « Recevoir une notification de test ».
 - L'envoi est fait par Supabase : la fonction `daily-push` (dossier `supabase/functions`), lancée toutes les heures par la tâche planifiée `question-du-jour`. Les clés secrètes sont dans le coffre (Vault) de Supabase, jamais dans ce dossier.
-- Si tu changes les dates ou les thèmes des questions, il faut aussi mettre à jour `supabase/functions/daily-push/days.ts` et redéployer la fonction.
+- Si tu changes les dates ou les thèmes des questions, lance aussi `node tools/build-days.mjs` (il refait `supabase/functions/daily-push/days.ts`), puis redéploie la fonction `daily-push`.
 
 ## Où sont gardées ses réponses
 

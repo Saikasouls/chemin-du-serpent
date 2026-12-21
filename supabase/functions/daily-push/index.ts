@@ -64,7 +64,8 @@ function message(day: (typeof DAYS)[number], slot: 'morning' | 'evening', test: 
     title = 'Joyeux anniversaire, guerrier !';
     body = "Le chemin du Serpent s'ouvre aujourd'hui : ta première question t'attend.";
   } else if (slot === 'morning' && day.n === DAYS.length) {
-    title = 'Dernière question du chemin du Serpent !';
+    title = 'Joyeux anniversaire, guerrier !';
+    body = `Dernière question du chemin du Serpent : un an de questions, bravo ! (Question ${day.n})`;
   } else {
     const list = slot === 'morning' ? MORNING : EVENING;
     title = test ? list[Math.floor(Math.random() * list.length)] : list[(day.n - 1) % list.length];
