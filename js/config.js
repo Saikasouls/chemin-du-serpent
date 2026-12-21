@@ -26,8 +26,9 @@ window.DBZ_CONFIG = {
     { avatar: 1, text: 'Ici, tu peux réunir les 7 boules de cristal !' },
     { avatar: 2, text: "Tes points d'énergie servent aussi de monnaie : chaque boule coûte 8 points. Et dépenser ne fait pas baisser ton énergie." },
     { avatar: 4, text: "Avec les 7 boules, tu pourras invoquer Shenron. Mais attention : Shenron n'est qu'un messager. C'est moi qui exaucerai ton vœu !" },
-    { avatar: 2, text: 'Mes pouvoirs sont donc un peu limités : je ne pourrai malheureusement pas t\'acheter une voiture ou une maison !' },
-    { avatar: 3, text: 'Mais pour plein d\'autres vœux, je serai là ! Alors choisis bien.', button: "J'ai hâte !" },
+    { avatar: 4, text: "Petit détail : mes pouvoirs sont limités à mon pouvoir d'achat. Donc pas de voiture, pas de maison… Désolée !" },
+    { avatar: 2, text: "Et je n'ai pas encore appris à ressusciter les gens : Dende ne répond toujours pas à mes messages." },
+    { avatar: 3, text: "Mais pour tout le reste, je suis là ! Alors choisis bien.", button: "J'ai hâte !" },
   ],
 
   // Énergie gagnée par bonne réponse, selon la difficulté.
