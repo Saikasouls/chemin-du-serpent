@@ -33,7 +33,7 @@ window.DBZ_CONFIG = {
   POINTS: { Facile: 1, Moyen: 2, Difficile: 3 },
   // Transformations de son avatar (img/lui-0.jpg à img/lui-8.jpg) et énergie totale nécessaire.
   // L'énergie ne baisse jamais, même quand il dépense ses points dans la boutique.
-  // 893 points possibles sur l'année : l'Ultra Instinct (800) demande environ 90 % de bonnes réponses.
+  // 893 points possibles sur l'année : l'Ultra Instinct maîtrisé (800) demande environ 90 % de bonnes réponses.
   FORMS: [
     { name: 'Forme de base', min: 0, aura: '#8FB8E8' },
     { name: 'Kaioken', min: 20, aura: '#FF4D4D' },
@@ -42,8 +42,8 @@ window.DBZ_CONFIG = {
     { name: 'Super Saiyan 3', min: 225, aura: '#FFC21A' },
     { name: 'Super Saiyan God', min: 320, aura: '#FF5A36' },
     { name: 'Super Saiyan Blue', min: 420, aura: '#3FC8F4' },
-    { name: 'Ultra Ego', min: 530, aura: '#9A6BFF' },
-    { name: 'Ultra Instinct', min: 800, aura: '#E4ECFA' },
+    { name: 'Ultra Instinct non maîtrisé', min: 530, aura: '#9A8CFF' },
+    { name: 'Ultra Instinct maîtrisé', min: 800, aura: '#E4ECFA' },
   ],
   // Les boules de Saika : prix d'une boule de cristal, en points.
   BALL_PRICE: 8,
