@@ -651,18 +651,26 @@
 
   // ---------- Son ----------
   function SFX(name) { if (window.DBZ_SOUND) window.DBZ_SOUND.play(name); }
-  function renderSoundBtn() {
-    const on = !window.DBZ_SOUND || window.DBZ_SOUND.on;
-    const b = $('#soundBtn');
-    b.setAttribute('aria-pressed', String(on));
-    b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son');
+  const SND = window.DBZ_SOUND;
+  function renderSoundBtns() {
+    if (!SND) { $('.audio-ctl').hidden = true; return; }
+    const s = $('#soundBtn');
+    s.setAttribute('aria-pressed', String(SND.on));
+    s.setAttribute('aria-label', SND.on ? 'Couper les effets sonores' : 'Activer les effets sonores');
+    const m = $('#musicBtn');
+    m.hidden = !SND.hasMusic;
+    m.setAttribute('aria-pressed', String(SND.musicOn));
+    m.setAttribute('aria-label', SND.musicOn ? 'Couper la musique' : 'Activer la musique');
   }
   $('#soundBtn').addEventListener('click', () => {
-    if (!window.DBZ_SOUND) return;
-    toast(window.DBZ_SOUND.toggle() ? 'Son activé' : 'Son coupé');
-    renderSoundBtn();
+    toast(SND.toggle() ? 'Effets sonores activés' : 'Effets sonores coupés');
+    renderSoundBtns();
   });
-  renderSoundBtn();
+  $('#musicBtn').addEventListener('click', () => {
+    toast(SND.toggleMusic() ? 'Musique activée' : 'Musique coupée');
+    renderSoundBtns();
+  });
+  renderSoundBtns();
   $('#brandBtn').addEventListener('click', () => switchView('path'));
 
   // ---------- Accueil et mode test ----------

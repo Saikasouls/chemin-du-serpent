@@ -27,11 +27,18 @@
       <span class="score-ball" aria-hidden="true"></span>
       <span class="score-main"><b id="scoreText">0 / 0</b><small>bonnes réponses</small></span>
     </div>
-    <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true" aria-label="Couper le son">
+    <div class="audio-ctl" role="group" aria-label="Son">
+    <button type="button" class="audio-btn" id="musicBtn" aria-pressed="true" aria-label="Couper la musique" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2.5v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="6.5" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="16.5" cy="15" rx="3" ry="2.5" fill="currentColor"/>
+        <path class="mute" d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="audio-btn" id="soundBtn" aria-pressed="true" aria-label="Couper les effets sonores">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
         <g class="waves" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></g>
         <g class="mute" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></g></svg>
     </button>
+    </div>
   </header>
 
   <main id="pathView" class="view path-view">
@@ -75,6 +82,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/musiques.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/app.js"></script>
 </body>

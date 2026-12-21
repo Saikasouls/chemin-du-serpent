@@ -90,18 +90,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .score-main { display: flex; flex-direction: column; line-height: 1; }
 .score-main b { font-family: var(--display); font-size: 22px; font-weight: 400; letter-spacing: .5px; }
 .score-main small { font-size: 11px; font-weight: 700; opacity: .7; white-space: nowrap; }
-.sound-btn {
-  flex: none; width: 40px; height: 40px; border-radius: 12px; padding: 0;
-  display: grid; place-items: center; cursor: pointer;
-  background: var(--paper); color: var(--ink);
-  border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink);
+/* Boutons musique et effets sonores, réunis dans une seule pastille */
+.audio-ctl {
+  flex: none; display: flex; overflow: hidden;
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 12px;
+  box-shadow: 0 4px 0 var(--ink);
 }
-.sound-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.sound-btn svg { width: 22px; height: 22px; display: block; }
-.sound-btn .mute { display: none; }
-.sound-btn[aria-pressed="false"] { opacity: .75; }
-.sound-btn[aria-pressed="false"] .waves { display: none; }
-.sound-btn[aria-pressed="false"] .mute { display: inline; }
+.audio-btn {
+  width: 36px; height: 36px; padding: 0; border: 0; background: none;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+}
+.audio-btn:not([hidden]) + .audio-btn { border-left: 2px solid var(--ink); }
+.audio-ctl[hidden], .audio-btn[hidden] { display: none; }
+.audio-btn:active { background: #F3E3C3; }
+.audio-btn svg { width: 21px; height: 21px; display: block; }
+.audio-btn .mute { display: none; }
+.audio-btn[aria-pressed="false"] { color: #8A7B8F; background: #E9DFD0; }
+.audio-btn[aria-pressed="false"] .waves { display: none; }
+.audio-btn[aria-pressed="false"] .mute { display: inline; }
+/* Petits téléphones : on gagne de la place dans la barre du haut */
+@media (max-width: 400px) {
+  .topbar { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .score-ball { display: none; }
+  .score { padding-left: 10px; }
+}
 .score.bump { animation: bump .5s ease; }
 @keyframes bump { 40% { transform: scale(1.15) rotate(-3deg); } }
 

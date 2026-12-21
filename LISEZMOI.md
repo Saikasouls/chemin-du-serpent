@@ -26,6 +26,16 @@ Chaque question s'ouvre alors à minuit le jour de sa colonne Date ; les jours m
 
 `questions.json` n'est pas mis en ligne (voir `.gitignore`), pour qu'on ne puisse pas y lire les réponses.
 
+## Ajouter ou retirer une musique
+
+1. Dépose le fichier (MP3 de préférence, moins de 3 Mo) dans le dossier `musiques`, ou retire-le.
+2. Lance `node tools/list-music.mjs` : la liste des musiques est mise à jour.
+3. Change `VERSION` dans `sw.js`, puis mets en ligne.
+
+À chaque ouverture, l'appli choisit une musique au hasard. Quand elle se termine, elle en prend une autre.
+La musique démarre au premier toucher sur l'écran : les téléphones ne jouent aucun son avant.
+N'utilise que des musiques libres de droits : l'appli est publique.
+
 ## Où sont gardées ses réponses
 
 Dans la base Supabase « Quiz DBZ », table `answers` (une ligne par question jouée).

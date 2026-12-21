@@ -1,8 +1,8 @@
 // Garde l'appli en cache pour qu'elle s'ouvre vite, même sans réseau.
 // Change VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'serpent-v5';
+const VERSION = 'serpent-v6';
 const SHELL = [
-  './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/sound.js', 'js/app.js',
+  './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/musiques.js', 'js/sound.js', 'js/app.js',
   'img/clouds.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
@@ -23,6 +23,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.hostname.endsWith('supabase.co')) return; // les réponses passent toujours par le réseau
+  if (url.pathname.includes('/musiques/')) return; // musiques : lues directement en ligne, pas gardées
   const isFont = url.hostname.includes('fonts.g');
   if (url.origin !== location.origin && !isFont) return;
 

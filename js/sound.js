@@ -1,8 +1,12 @@
-// Effets sonores, fabriqués directement par le téléphone (aucun fichier à charger).
-// Utilisation : DBZ_SOUND.play('right'). Le bouton du haut les coupe ou les remet.
+// Effets sonores (fabriqués par le téléphone, aucun fichier) et musique de fond
+// (une musique du dossier musiques/ au hasard). Chacun a son bouton en haut de l'écran.
 (() => {
   const KEY = 'dbz_sound';
+  const MUSIC_KEY = 'dbz_music';
+  const MUSIC_VOL = 0.32; // la musique reste sous les effets sonores
+  const TRACKS = window.DBZ_MUSIQUES || [];
   let on = localStorage.getItem(KEY) !== 'off';
+  let musicOn = localStorage.getItem(MUSIC_KEY) !== 'off';
   let ctx = null;
   let out = null;
 
@@ -22,7 +26,7 @@
   }
 
   // Les téléphones n'autorisent le son qu'après un premier toucher : on l'active à ce moment-là.
-  const wake = () => { if (on) ready(); };
+  const wake = () => { if (on || musicOn) ready(); startMusic(); };
   ['pointerdown', 'touchend', 'keydown'].forEach((e) => window.addEventListener(e, wake, { capture: true, passive: true }));
 
   function tone(freq, t, dur, o = {}) {
@@ -107,8 +111,81 @@
     },
   };
 
+  // ---------- Musique ----------
+  let audio = null;
+  let musicGain = null;
+  let current = -1;
+  let broken = false;
+  let stopTimer = null;
+
+  function pick() {
+    if (TRACKS.length < 2) return 0;
+    let i;
+    do i = Math.floor(Math.random() * TRACKS.length); while (i === current);
+    return i;
+  }
+  function load(i) { current = i; broken = false; audio.src = TRACKS[i]; }
+
+  function setVol(v, smooth) {
+    if (musicGain) {
+      const t = ctx.currentTime;
+      musicGain.gain.cancelScheduledValues(t);
+      musicGain.gain.setValueAtTime(musicGain.gain.value, t);
+      musicGain.gain.linearRampToValueAtTime(v, t + (smooth ? 0.8 : 0.05));
+    } else audio.volume = v;
+  }
+
+  function startMusic() {
+    if (!musicOn || !TRACKS.length || document.hidden) return;
+    if (!ready()) return;
+    clearTimeout(stopTimer);
+    if (!audio) {
+      audio = new Audio();
+      audio.preload = 'auto';
+      // Le morceau fini, on en prend un autre au hasard.
+      audio.addEventListener('ended', () => { load(pick()); audio.play().catch(() => {}); });
+      // Fichier introuvable ou pas de réseau : on réessaiera au prochain toucher, avec un autre.
+      audio.addEventListener('error', () => { broken = true; });
+      try {
+        // On passe par le moteur audio pour régler le volume (l'iPhone ignore audio.volume).
+        musicGain = ctx.createGain();
+        musicGain.gain.value = 0;
+        ctx.createMediaElementSource(audio).connect(musicGain);
+        musicGain.connect(ctx.destination);
+      } catch { musicGain = null; }
+      load(pick());
+    } else if (broken) {
+      load(pick());
+    }
+    if (!audio.paused) { setVol(MUSIC_VOL, true); return; }
+    audio.play().then(() => setVol(MUSIC_VOL, true)).catch(() => {});
+  }
+
+  function stopMusic(now) {
+    if (!audio || audio.paused) return;
+    setVol(0, !now);
+    clearTimeout(stopTimer);
+    if (now) audio.pause();
+    else stopTimer = setTimeout(() => audio.pause(), 850);
+  }
+
+  // Appli en arrière-plan : la musique s'arrête, elle reprend au retour.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopMusic(true);
+    else if (audio) startMusic();
+  });
+
   window.DBZ_SOUND = {
     get on() { return on; },
+    get musicOn() { return musicOn; },
+    get hasMusic() { return TRACKS.length > 0; },
+    get musicState() { return audio ? { track: TRACKS[current], playing: !audio.paused, time: Math.round(audio.currentTime), vol: musicGain ? +musicGain.gain.value.toFixed(2) : audio.volume } : null; },
+    toggleMusic() {
+      musicOn = !musicOn;
+      localStorage.setItem(MUSIC_KEY, musicOn ? 'on' : 'off');
+      if (musicOn) startMusic(); else stopMusic(false);
+      return musicOn;
+    },
     play(name) {
       if (!on || !SOUNDS[name]) return;
       try {
