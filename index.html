@@ -47,6 +47,8 @@
 
   <main id="historyView" class="view history-view" hidden></main>
 
+  <main id="powerView" class="view power-view" hidden></main>
+
   <aside id="notifCard" class="notif-card panel" hidden>
     <svg class="notif-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.5L4.2 16h15.6L18 12.5V9a6 6 0 0 0-6-6z" fill="#FFB52E" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 18.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <p><b>Une notification chaque jour ?</b> La question du jour à 8 h, et un rappel à 20 h si tu n'as pas encore répondu.</p>
@@ -65,7 +67,23 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       Historique
     </button>
+    <button type="button" class="tab" data-view="power">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      Puissance<span class="tab-dot" id="powerDot" hidden></span>
+    </button>
   </nav>
+
+  <section id="powerUp" class="power-up" hidden role="dialog" aria-modal="true" aria-labelledby="puName">
+    <div class="pu-rays" aria-hidden="true"></div>
+    <div class="pu-avatar" aria-hidden="true"><img id="puOld" alt=""><img id="puNew" alt=""></div>
+    <p class="pu-kicker">Transformation !</p>
+    <h2 class="pu-name" id="puName"></h2>
+    <p class="pu-text" id="puText"></p>
+    <button type="button" class="btn btn-primary" id="puOk">Trop fort !</button>
+    <div class="pu-flash" aria-hidden="true"></div>
+  </section>
+
+  <section id="shenron" class="shenron" hidden role="dialog" aria-modal="true" aria-label="Invocation de Shenron"></section>
 
   <section id="quiz" class="quiz" hidden aria-modal="true" role="dialog" aria-labelledby="qText"></section>
 
@@ -87,6 +105,7 @@
       <p>Tes réponses de test sont gardées à part : elles ne comptent pas dans son score.</p>
       <button type="button" class="btn btn-primary" id="testPush">Recevoir une notification de test</button>
       <button type="button" class="btn btn-danger" id="testReset">Effacer mes réponses de test</button>
+      <div class="test-wishes" id="testWishes"></div>
       <button type="button" class="btn btn-ghost" id="testClose">Fermer</button>
     </div>
   </section>

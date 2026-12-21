@@ -15,6 +15,25 @@ window.DBZ_CONFIG = {
     { avatar: 3, text: 'Alors, montre-moi que tu es le plus fort !', button: 'Relever le défi' },
   ],
 
+  // Énergie gagnée par bonne réponse, selon la difficulté.
+  POINTS: { Facile: 1, Moyen: 2, Difficile: 3 },
+  // Transformations de son avatar (img/lui-0.jpg à img/lui-8.jpg) et énergie totale nécessaire.
+  // L'énergie ne baisse jamais, même quand il dépense ses points dans la boutique.
+  // 893 points possibles sur l'année : l'Ultra Instinct (800) demande environ 90 % de bonnes réponses.
+  FORMS: [
+    { name: 'Forme de base', min: 0, aura: '#8FB8E8' },
+    { name: 'Kaioken', min: 20, aura: '#FF4D4D' },
+    { name: 'Super Saiyan', min: 70, aura: '#FFD23F' },
+    { name: 'Super Saiyan 2', min: 140, aura: '#FFE15C' },
+    { name: 'Super Saiyan 3', min: 225, aura: '#FFC21A' },
+    { name: 'Super Saiyan God', min: 320, aura: '#FF5A36' },
+    { name: 'Super Saiyan Blue', min: 420, aura: '#3FC8F4' },
+    { name: 'Ultra Ego', min: 530, aura: '#9A6BFF' },
+    { name: 'Ultra Instinct', min: 800, aura: '#E4ECFA' },
+  ],
+  // Les boules de Saika : prix d'une boule de cristal, en points.
+  BALL_PRICE: 8,
+
   // Base de données en ligne (Supabase) où sont gardées les réponses.
   SUPABASE_URL: 'https://gqukinmaytysenxkmhyf.supabase.co',
   SUPABASE_KEY: 'sb_publishable_ex4O81T4uVVCCPTH61JzhQ_vG9BxSOf',

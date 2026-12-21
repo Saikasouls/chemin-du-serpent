@@ -45,6 +45,14 @@ N'utilise que des musiques libres de droits : l'appli est publique.
 - L'envoi est fait par Supabase : la fonction `daily-push` (dossier `supabase/functions`), lancée toutes les heures par la tâche planifiée `question-du-jour`. Les clés secrètes sont dans le coffre (Vault) de Supabase, jamais dans ce dossier.
 - Si tu changes les dates ou les thèmes des questions, lance aussi `node tools/build-days.mjs` (il refait `supabase/functions/daily-push/days.ts`), puis redéploie la fonction `daily-push`.
 
+## Puissance et boules de Saika
+
+- Chaque bonne réponse donne de l'énergie : 1 si facile, 2 si moyenne, 3 si difficile (893 possibles sur l'année).
+- Son avatar se transforme à chaque palier (`FORMS` dans `js/config.js`, images `img/lui-0.jpg` à `img/lui-8.jpg`). L'Ultra Instinct demande 800, soit environ 90 % de bonnes réponses.
+- Dans l'onglet Puissance, il échange ses points contre des boules de cristal (8 points la boule, `BALL_PRICE`). Avec les 7, il invoque Shenron et écrit un vœu. Dépenser ne fait pas baisser son énergie.
+- Le vœu est gardé en ligne (table `dragon`) et ton téléphone en mode test reçoit une notification, si les notifications y sont activées.
+- Pour marquer un vœu « exaucé » : badge **Test**, liste **Ses vœux**, bouton **Marquer exaucé**. Il le voit alors dans sa liste de vœux.
+
 ## Où sont gardées ses réponses
 
 Dans la base Supabase « Quiz DBZ », table `answers` (une ligne par question jouée).

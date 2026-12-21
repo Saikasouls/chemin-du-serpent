@@ -109,6 +109,28 @@
       whoosh(t, 0.55, 200, 3000, 0.12);
       [392, 523.25, 659.25, 783.99].forEach((f, i) => tone(f, t + 0.5 + i * 0.06, 0.5, { type: 'triangle', vol: 0.16 }));
     },
+    // Achat d'une boule de cristal : deux notes brillantes
+    coin(t) {
+      tone(988, t, 0.12, { type: 'square', lp: 3000, vol: 0.09 });
+      tone(1319, t + 0.08, 0.45, { type: 'square', lp: 3000, vol: 0.09 });
+      tone(2637, t + 0.1, 0.3, { vol: 0.03 });
+    },
+    // Transformation : l'énergie monte, puis explose
+    power(t) {
+      tone(90, t, 1.3, { type: 'sawtooth', lp: 900, vol: 0.12, to: 420, attack: 0.5 });
+      tone(135, t, 1.3, { type: 'sawtooth', lp: 900, vol: 0.06, to: 630, attack: 0.5 });
+      whoosh(t, 1.3, 150, 4000, 0.18);
+      whoosh(t + 1.25, 0.9, 3000, 200, 0.22);
+      [261.63, 329.63, 392, 523.25, 659.25].forEach((f) => tone(f, t + 1.25, 1.4, { type: 'triangle', vol: 0.1 }));
+      tone(1046.5, t + 1.3, 1.2, { vol: 0.06 });
+    },
+    // Invocation de Shenron : grondement, tonnerre, accord grave
+    summon(t) {
+      tone(55, t, 2.4, { type: 'sawtooth', lp: 300, vol: 0.16, attack: 0.8 });
+      tone(82.4, t + 0.3, 2.1, { type: 'sawtooth', lp: 300, vol: 0.1, attack: 0.8 });
+      whoosh(t + 1.1, 1.4, 2500, 90, 0.3);
+      [146.83, 220, 293.66, 349.23].forEach((f, i) => tone(f, t + 1.4 + i * 0.05, 2, { type: 'triangle', vol: 0.09 }));
+    },
   };
 
   // ---------- Musique ----------

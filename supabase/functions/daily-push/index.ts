@@ -82,12 +82,29 @@ const sb = createClient(
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST seulement' }, 405);
-  let input: { slot?: string; test?: boolean } = {};
+  let input: { slot?: string; test?: boolean; wish?: number } = {};
   try { input = await req.json(); } catch { /* corps vide */ }
 
   const { data: secrets, error } = await sb.rpc('push_secrets');
   if (error || !secrets?.vapid_private) return json({ error: 'clés introuvables' }, 500);
   webpush.setVapidDetails(APP_URL, secrets.vapid_public, secrets.vapid_private);
+
+  // Vœu fait à Shenron : Saika (téléphones en mode test) le reçoit, une seule fois par vœu.
+  if (typeof input.wish === 'number') {
+    const { data: w } = await sb.from('dragon').select('id, player, wish')
+      .eq('id', input.wish).eq('kind', 'summon').is('notified_at', null).maybeSingle();
+    if (!w) return json({ skipped: 'vœu introuvable ou déjà envoyé' });
+    await sb.from('dragon').update({ notified_at: new Date().toISOString() }).eq('id', w.id);
+    const { data: subs } = await sb.from('push_subs').select('*').eq('player', 'test');
+    const wish = w.wish.length > 160 ? `${w.wish.slice(0, 157)}…` : w.wish;
+    const payload = JSON.stringify({
+      title: w.player === 'lui' ? 'Shenron a été invoqué !' : 'Shenron a été invoqué (test) !',
+      body: `Son vœu : « ${wish} »`,
+      url: APP_URL,
+      tag: `voeu-${w.id}`,
+    });
+    return json({ wish: w.id, sent: await sendAll(subs ?? [], payload) });
+  }
 
   const now = parisNow();
   const fromCron = req.headers.get('x-cron-secret') === secrets.cron_secret;
@@ -120,12 +137,18 @@ Deno.serve(async (req) => {
   }
 
   const payload = JSON.stringify(message(day, slot, test));
-  const results = await Promise.all((subs ?? []).filter((s) => !answered.has(s.player)).map(async (s) => {
+  const results = await sendAll((subs ?? []).filter((s) => !answered.has(s.player)), payload, 'question-du-jour');
+  return json({ now, slot, question: day.n, skippedAnswered: [...answered], sent: results });
+});
+
+type Sub = { endpoint: string; player: string; p256dh: string; auth: string };
+function sendAll(subs: Sub[], payload: string, topic?: string) {
+  return Promise.all(subs.map(async (s) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         payload,
-        { TTL: 6 * 3600, urgency: 'normal', topic: 'question-du-jour' },
+        { TTL: 6 * 3600, urgency: 'normal', ...(topic ? { topic } : {}) },
       );
       await sb.from('push_subs').update({ last_sent: new Date().toISOString() }).eq('endpoint', s.endpoint);
       return { player: s.player, ok: true };
@@ -136,6 +159,4 @@ Deno.serve(async (req) => {
       return { player: s.player, ok: false, status };
     }
   }));
-
-  return json({ now, slot, question: day.n, skippedAnswered: [...answered], sent: results });
-});
+}

@@ -143,6 +143,7 @@
     const done = Q.filter(isDone);
     const ok = done.filter((q) => S.answers[q.id].ok).length;
     $('#scoreText').textContent = `${ok} / ${done.length}`;
+    if (typeof updatePowerDot === 'function' && S.dragon) updatePowerDot();
     if (bump) {
       const el = $('.score');
       el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
@@ -456,7 +457,7 @@
     v.className = `verdict ${ok ? 'ok' : 'ko'}${review ? ' review' : ''}`;
     v.innerHTML = `${ok && !review ? '<div class="burst"></div>' : ''}
       <div class="verdict-text">${ok ? 'Bonne réponse !' : 'Raté !'}</div>
-      ${ok ? '' : `<div class="verdict-sub">La bonne réponse était : <b>${txt(q.a)}</b></div>`}`;
+      ${ok ? `<div class="verdict-ki">+${pointsOf(q)} d'énergie</div>` : `<div class="verdict-sub">La bonne réponse était : <b>${txt(q.a)}</b></div>`}`;
 
     $('#after').innerHTML = `<article class="panel anecdote" style="animation-delay:${review ? 0 : 450}ms">
         <h3>Le savais-tu ?</h3>
@@ -488,9 +489,12 @@
           window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.45, behavior: 'smooth' });
         }
       }
+    } else if (S.view === 'power') {
+      renderPower();
     } else {
       renderHistory();
     }
+    if (justAnswered) setTimeout(checkForm, 500);
     justAnswered = false;
   }
 
@@ -734,6 +738,274 @@
       .catch(() => {});
   }
 
+  // ---------- Puissance : énergie, transformations et boules de Saika ----------
+  const KEY_DRAGON = `dbz_dragon_${PLAYER}`;
+  const KEY_FORM = `dbz_form_${PLAYER}`;
+  const DRAGON_API = `${CFG.SUPABASE_URL}/rest/v1/dragon`;
+  const FORMS = CFG.FORMS;
+  const PRICE = CFG.BALL_PRICE;
+  const QBYID = new Map(Q.map((q) => [q.id, q]));
+  S.dragon = readJSON(KEY_DRAGON, []);
+  let dragonBusy = false;
+
+  function pointsOf(q) { return CFG.POINTS[q.d] || 1; }
+  function energy() {
+    let e = 0;
+    for (const [id, a] of Object.entries(S.answers)) {
+      const q = QBYID.get(Number(id));
+      if (a.ok && q) e += pointsOf(q);
+    }
+    return e;
+  }
+  function formIndex(e) { return FORMS.reduce((k, f, i) => (e >= f.min ? i : k), 0); }
+  function power() {
+    const e = energy();
+    const bought = S.dragon.filter((r) => r.kind === 'ball').length;
+    const wishes = S.dragon.filter((r) => r.kind === 'summon');
+    return { energy: e, wallet: e - bought * PRICE, inHand: bought - wishes.length * 7, wishes: wishes.slice().reverse() };
+  }
+  function saveDragon() { localStorage.setItem(KEY_DRAGON, JSON.stringify(S.dragon)); }
+
+  async function pullDragon() {
+    try {
+      const res = await fetch(`${DRAGON_API}?player=eq.${PLAYER}&select=id,kind,wish,created_at,granted_at&order=id`, { headers: HEADERS });
+      if (!res.ok) return;
+      S.dragon = await res.json();
+      saveDragon();
+      updatePowerDot();
+      if (S.view === 'power' && $('#shenron').hidden) renderPower();
+    } catch { /* hors ligne : on garde ce qu'on avait */ }
+  }
+
+  // Petit point sur l'onglet quand une boule peut être achetée ou Shenron invoqué.
+  function updatePowerDot() {
+    const p = power();
+    $('#powerDot').hidden = !(p.inHand >= 7 || p.wallet >= PRICE);
+  }
+
+  // Boule de cristal dessinée à plat, avec n étoiles.
+  const STARS = {
+    1: [[50, 50]], 2: [[38, 42], [62, 58]], 3: [[50, 35], [36, 60], [64, 60]],
+    4: [[37, 38], [62, 37], [41, 61], [65, 60]], 5: [[50, 30], [31, 45], [69, 45], [39, 67], [61, 67]],
+    6: [[33, 39], [50, 37], [67, 39], [33, 61], [50, 63], [67, 61]],
+    7: [[50, 27], [32, 39], [68, 39], [50, 50], [32, 62], [68, 62], [50, 73]],
+  };
+  let ballUid = 0;
+  function star(x, y, R) {
+    const pts = [];
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 ? R * 0.45 : R;
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      pts.push(`${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`);
+    }
+    return `<polygon points="${pts.join(' ')}"/>`;
+  }
+  function ballSVG(n) {
+    const id = `bc${ballUid += 1}`;
+    const R = n <= 2 ? 10.5 : n <= 4 ? 8.5 : 7;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="44"/></clipPath></defs>
+      <circle cx="50" cy="50" r="49" fill="#FBD27A"/><g clip-path="url(#${id})"><circle cx="50" cy="50" r="44" fill="#F6AE3B"/>
+      <path d="M60 10 C84 18 98 42 90 66 C82 88 56 98 30 90 C52 88 70 76 74 58 C78 40 72 24 60 10 Z" fill="#EF8A22"/>
+      <path d="M12 62 C20 78 36 88 56 86 C40 82 28 74 22 58 Z" fill="#EF8A22"/>
+      <ellipse cx="28" cy="27" rx="17" ry="10" transform="rotate(-38 28 27)" fill="#F6E3A1"/>
+      <ellipse cx="70" cy="84" rx="11" ry="6" transform="rotate(-18 70 84)" fill="#F4EBB8"/></g>
+      <g fill="#D0352B">${STARS[n].map(([x, y]) => star(x, y, R)).join('')}</g></svg>`;
+  }
+
+  function renderPower(fresh) {
+    const p = power();
+    const k = formIndex(p.energy);
+    const f = FORMS[k];
+    const next = FORMS[k + 1];
+    const pct = next ? ((p.energy - f.min) / (next.min - f.min)) * 100 : 100;
+    const slots = [1, 2, 3, 4, 5, 6, 7].map((n) => (n <= p.inHand
+      ? `<span class="pw-ball is-on${fresh === n ? ' is-new' : ''}" title="Boule à ${n} étoile${n > 1 ? 's' : ''}">${ballSVG(n)}</span>`
+      : `<span class="pw-ball"><b>${n}</b></span>`)).join('');
+    let action;
+    if (p.inHand >= 7) {
+      action = '<button type="button" class="btn btn-summon" id="summonBtn">Invoquer Shenron !</button>';
+    } else if (p.wallet >= PRICE) {
+      action = `<button type="button" class="btn btn-primary" id="buyBall">Acheter la boule à ${p.inHand + 1} étoile${p.inHand ? 's' : ''}<small>${PRICE} points</small></button>`;
+    } else {
+      action = `<p class="pw-wait">Encore <b>${PRICE - p.wallet}</b> point${PRICE - p.wallet > 1 ? 's' : ''} pour la prochaine boule.</p>`;
+    }
+    const wishes = p.wishes.length ? `<section class="panel pw-wishes"><h2>Tes vœux</h2><ul>${p.wishes.map((w) => `<li>
+        <p>${txt(w.wish)}</p><small>${frDate(w.created_at.slice(0, 10), true)} · ${w.granted_at ? '<b class="ok">Exaucé !</b>' : 'Saika s\'en occupe…'}</small></li>`).join('')}</ul></section>` : '';
+
+    $('#powerView').innerHTML = `
+      <div class="pw-hero" style="--aura:${f.aura}">
+        <div class="pw-avatar"><img src="img/lui-${k}.jpg" alt="Ton avatar en ${esc(f.name)}" width="400" height="400"></div>
+        <h1 class="pw-form">${esc(f.name)}</h1>
+        <div class="pw-meter">
+          <div class="pw-energy"><b>${p.energy}</b> d'énergie</div>
+          <div class="pw-bar" role="progressbar" aria-valuemin="${f.min}" aria-valuemax="${next ? next.min : p.energy}" aria-valuenow="${p.energy}"><i style="width:${Math.max(3, pct)}%"></i></div>
+          <p>${next ? `Prochaine transformation dans <b>${next.min - p.energy}</b> d'énergie.` : 'Puissance maximale : tu es le plus fort de tous les univers !'}</p>
+        </div>
+        <p class="pw-rule">Chaque bonne réponse donne de l'énergie : 1 si facile, 2 si moyenne, 3 si difficile.</p>
+      </div>
+      <section class="panel pw-forms"><h2>Transformations</h2><div class="pw-grid">
+        ${FORMS.map((x, i) => `<div class="pw-f${i <= k ? ' is-on' : ''}${i === k ? ' is-now' : ''}" style="--aura:${x.aura}">
+          <span class="pw-f-img"><img src="img/lui-${i}.jpg" alt="" loading="lazy" width="400" height="400"></span>
+          <span class="pw-f-name">${i <= k ? esc(x.name) : '???'}</span><small>${x.min ? `${x.min} d'énergie` : 'Au départ'}</small></div>`).join('')}
+      </div></section>
+      <section class="panel pw-shop">
+        <h2>Les boules de Saika</h2>
+        <p>Échange tes points contre les boules de cristal. Réunis les 7 pour invoquer Shenron : il exaucera un vœu.</p>
+        <div class="pw-wallet"><b>${p.wallet}</b> point${p.wallet > 1 ? 's' : ''} à dépenser</div>
+        <div class="pw-balls">${slots}</div>
+        ${action}
+        <p class="pw-note">Dépenser des points ne fait pas baisser ton énergie.</p>
+      </section>
+      ${wishes}`;
+  }
+
+  $('#powerView').addEventListener('click', (e) => {
+    if (e.target.closest('#buyBall')) buyBall();
+    else if (e.target.closest('#summonBtn')) openShenron();
+  });
+
+  async function buyBall() {
+    const p = power();
+    if (dragonBusy || p.wallet < PRICE || p.inHand >= 7) return;
+    dragonBusy = true;
+    try {
+      const res = await fetch(DRAGON_API, {
+        method: 'POST',
+        headers: { ...HEADERS, Prefer: 'return=representation' },
+        body: JSON.stringify({ player: PLAYER, kind: 'ball' }),
+      });
+      if (!res.ok) throw new Error();
+      S.dragon.push(...(await res.json()));
+      saveDragon();
+      SFX('coin');
+      if (navigator.vibrate) navigator.vibrate(30);
+      renderPower(p.inHand + 1);
+      updatePowerDot();
+    } catch {
+      toast('Pas de connexion : la boutique a besoin de réseau.');
+    }
+    dragonBusy = false;
+  }
+
+  // ---------- Transformation : quand l'énergie franchit un palier ----------
+  function checkForm() {
+    const k = formIndex(energy());
+    const raw = localStorage.getItem(KEY_FORM);
+    // Première ouverture, ou rien de nouveau : on retient juste la forme actuelle.
+    if (raw === null || k <= Number(raw)) { localStorage.setItem(KEY_FORM, String(k)); return; }
+    const box = $('#powerUp');
+    if (!$('#quiz').hidden || !$('#welcome').hidden || !box.hidden) return;
+    // La forme n'est retenue qu'une fois l'écran fermé : s'il est interrompu, il reviendra.
+    box.dataset.form = String(k);
+    const f = FORMS[k];
+    $('#puOld').src = `img/lui-${Number(raw)}.jpg`;
+    $('#puNew').src = `img/lui-${k}.jpg`;
+    $('#puName').textContent = f.name;
+    const next = FORMS[k + 1];
+    $('#puText').textContent = next
+      ? `Ton énergie a dépassé ${f.min} ! Prochaine transformation à ${next.min}.`
+      : 'Tu as atteint la forme ultime. Personne ne peut plus t\'arrêter !';
+    box.style.setProperty('--aura', f.aura);
+    box.hidden = false;
+    box.classList.remove('go'); void box.offsetWidth; box.classList.add('go');
+    SFX('power');
+    if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 200]);
+  }
+  $('#puOk').addEventListener('click', () => {
+    localStorage.setItem(KEY_FORM, $('#powerUp').dataset.form);
+    $('#powerUp').hidden = true;
+    if (S.view === 'power') renderPower();
+  });
+
+  // ---------- Invocation de Shenron ----------
+  function shenronSVG() {
+    const edge = 'stroke="#123D1E" stroke-width="5" stroke-linejoin="round"';
+    return `<svg class="sh-dragon" viewBox="0 0 360 560" aria-hidden="true">
+      <defs><pattern id="scalesG" width="22" height="16" patternUnits="userSpaceOnUse"><rect width="22" height="16" fill="#4FAE4F"/>
+        <path d="M0,8 A11,11 0 0 0 22,8 M-11,0 A11,11 0 0 0 11,0 M11,0 A11,11 0 0 0 33,0 M-11,16 A11,11 0 0 0 11,16 M11,16 A11,11 0 0 0 33,16" fill="none" stroke="#2C7A34" stroke-width="1.6"/></pattern></defs>
+      <path d="M180,600 C30,540 40,430 170,410 C320,388 330,290 200,262 C90,240 96,190 180,150" fill="none" stroke="#123D1E" stroke-width="58" stroke-linecap="round"/>
+      <path d="M180,600 C30,540 40,430 170,410 C320,388 330,290 200,262 C90,240 96,190 180,150" fill="none" stroke="url(#scalesG)" stroke-width="48" stroke-linecap="round"/>
+      <path d="M180,600 C30,540 40,430 170,410 C320,388 330,290 200,262 C90,240 96,190 180,150" fill="none" stroke="#F2E6A8" stroke-width="14" stroke-linecap="round" stroke-dasharray="10 8" opacity=".85"/>
+      <g transform="translate(180,120)">
+        <path d="M-26,-34 Q-46,-84 -14,-108 Q-28,-70 -8,-44 Z M26,-34 Q46,-84 14,-108 Q28,-70 8,-44 Z" fill="#F7E7B0" ${edge}/>
+        <path d="M-52,-6 L-96,-24 L-70,10 Z M52,-6 L96,-24 L70,10 Z" fill="#3B9443" ${edge}/>
+        <path class="sh-whisker" d="M-30,48 Q-90,40 -130,90 Q-150,120 -120,150" fill="none" stroke="#F7E7B0" stroke-width="5" stroke-linecap="round"/>
+        <path class="sh-whisker" d="M30,48 Q90,40 130,90 Q150,120 120,150" fill="none" stroke="#F7E7B0" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="0" cy="0" rx="58" ry="50" fill="url(#scalesG)" stroke="#123D1E" stroke-width="6"/>
+        <ellipse cx="0" cy="46" rx="42" ry="30" fill="#7CC77A" stroke="#123D1E" stroke-width="6"/>
+        <path d="M-50,-20 Q-30,-36 -6,-18 M50,-20 Q30,-36 6,-18" fill="none" stroke="#123D1E" stroke-width="7" stroke-linecap="round"/>
+        <ellipse class="sh-eye" cx="-26" cy="-2" rx="12" ry="13" fill="#E5332B" stroke="#123D1E" stroke-width="4"/>
+        <ellipse class="sh-eye" cx="26" cy="-2" rx="12" ry="13" fill="#E5332B" stroke="#123D1E" stroke-width="4"/>
+        <ellipse cx="-25" cy="0" rx="3.5" ry="8" fill="#2A0A0A"/><ellipse cx="25" cy="0" rx="3.5" ry="8" fill="#2A0A0A"/>
+        <ellipse cx="-12" cy="58" rx="4" ry="6" fill="#123D1E"/><ellipse cx="12" cy="58" rx="4" ry="6" fill="#123D1E"/>
+        <path d="M-30,72 Q0,86 30,72" fill="none" stroke="#123D1E" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  }
+
+  function openShenron() {
+    if (power().inHand < 7) return;
+    const box = $('#shenron');
+    box.innerHTML = `<div class="sh-sky" aria-hidden="true"></div>
+      <div class="sh-balls" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<span style="--i:${n - 1}">${ballSVG(n)}</span>`).join('')}</div>
+      ${shenronSVG()}
+      <div class="sh-talk">
+        <p class="sh-line" id="shLine">Je suis Shenron, le dragon sacré. Je peux exaucer un vœu. Énonce-le&nbsp;!</p>
+        <form id="shForm" class="sh-form">
+          <label for="shWish" class="sr-only">Ton vœu</label>
+          <textarea id="shWish" maxlength="500" rows="3" placeholder="Mon vœu, c'est…" required></textarea>
+          <button type="submit" class="btn btn-summon">Faire mon vœu</button>
+        </form>
+        <button type="button" class="btn btn-ghost sh-later" id="shLater">Plus tard</button>
+      </div>`;
+    box.hidden = false;
+    document.body.style.overflow = 'hidden';
+    box.classList.remove('go', 'done'); void box.offsetWidth; box.classList.add('go');
+    SFX('summon');
+    if (navigator.vibrate) navigator.vibrate([200, 100, 400]);
+
+    $('#shLater').addEventListener('click', closeShenron);
+    $('#shForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const wish = $('#shWish').value.trim();
+      if (!wish || dragonBusy) return;
+      dragonBusy = true;
+      const btn = $('#shForm button');
+      btn.disabled = true;
+      try {
+        const res = await fetch(DRAGON_API, {
+          method: 'POST',
+          headers: { ...HEADERS, Prefer: 'return=representation' },
+          body: JSON.stringify({ player: PLAYER, kind: 'summon', wish }),
+        });
+        if (!res.ok) throw new Error();
+        const rows = await res.json();
+        S.dragon.push(...rows);
+        saveDragon();
+        // Saika reçoit le vœu sur son téléphone.
+        fetch(CFG.PUSH_FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wish: rows[0].id }) }).catch(() => {});
+        SFX('right');
+        $('#shLine').innerHTML = 'Ton vœu sera exaucé&nbsp;! Saika s\'en charge. Adieu&nbsp;!';
+        $('#shForm').remove();
+        const later = $('#shLater');
+        later.textContent = 'Merci, Shenron !';
+        later.className = 'btn btn-primary';
+        box.classList.add('done');
+        updatePowerDot();
+      } catch {
+        btn.disabled = false;
+        toast("Le vœu n'est pas parti : réessaie avec du réseau.");
+      }
+      dragonBusy = false;
+    });
+  }
+  function closeShenron() {
+    $('#shenron').hidden = true;
+    $('#shenron').innerHTML = '';
+    document.body.style.overflow = '';
+    renderPower();
+  }
+
   // ---------- Navigation ----------
   function switchView(v) {
     if (v === S.view) {
@@ -745,7 +1017,9 @@
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('is-active', t.dataset.view === v));
     $('#pathView').hidden = v !== 'path';
     $('#historyView').hidden = v !== 'history';
+    $('#powerView').hidden = v !== 'power';
     if (v === 'path') renderPath(true);
+    else if (v === 'power') { renderPower(); window.scrollTo(0, 0); pullDragon(); }
     else { renderHistory(); window.scrollTo(0, 0); }
     renderNotif();
   }
@@ -814,6 +1088,7 @@
       SFX('start');
       setTimeout(renderNotif, 900);
       $('#welcome').hidden = true;
+      setTimeout(checkForm, 400);
     };
     go.addEventListener('click', next);
     line.addEventListener('click', () => { if (timer) finish(); });
@@ -834,7 +1109,28 @@
     const badge = $('#testBadge');
     badge.hidden = false;
     if (FORCE_DATE) badge.textContent = frDate(FORCE_DATE);
-    badge.addEventListener('click', () => { $('#testMenu').hidden = false; });
+    badge.addEventListener('click', () => { $('#testMenu').hidden = false; loadTestWishes(); });
+    // Les vœux de son chéri, pour les marquer « exaucé ».
+    async function loadTestWishes() {
+      const box = $('#testWishes');
+      try {
+        const res = await fetch(`${DRAGON_API}?player=in.(lui,test)&kind=eq.summon&select=id,player,wish,created_at,granted_at&order=id.desc`, { headers: HEADERS });
+        const rows = res.ok ? await res.json() : [];
+        box.innerHTML = `<h2>Ses vœux</h2>${rows.length ? `<ul>${rows.map((w) => `<li><p>${txt(w.wish)}</p><small>${frDate(w.created_at.slice(0, 10), true)}${w.player === 'test' ? ' · vœu de test' : ''}</small>
+          ${w.granted_at ? '<b class="ok">Exaucé</b>' : `<button type="button" data-grant="${w.id}">Marquer exaucé</button>`}</li>`).join('')}</ul>` : '<p>Aucun vœu pour l\'instant.</p>'}`;
+      } catch { box.innerHTML = ''; }
+    }
+    $('#testWishes').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-grant]');
+      if (!b) return;
+      b.disabled = true;
+      try {
+        const res = await fetch(`${DRAGON_API}?id=eq.${Number(b.dataset.grant)}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ granted_at: new Date().toISOString() }) });
+        if (!res.ok) throw new Error();
+        SFX('unlock');
+        loadTestWishes();
+      } catch { b.disabled = false; toast('Pas de connexion : réessaie avec du réseau.'); }
+    });
     $('#testClose').addEventListener('click', () => { $('#testMenu').hidden = true; });
     $('#testPush').addEventListener('click', async () => {
       if (!pushSub) { toast('Active d\'abord les notifications sur ce téléphone.'); return; }
@@ -852,6 +1148,8 @@
       try {
         const res = await fetch(`${API}?player=eq.test`, { method: 'DELETE', headers: HEADERS });
         if (!res.ok) throw new Error();
+        await fetch(`${DRAGON_API}?player=eq.test`, { method: 'DELETE', headers: HEADERS });
+        S.dragon = []; saveDragon(); localStorage.removeItem(KEY_FORM);
       } catch {
         Object.assign(S, backup); save();
         toast("Pas de connexion : réessaie quand tu as du réseau.");
@@ -861,6 +1159,7 @@
       $('#testMenu').hidden = true;
       renderScore(); renderPath(true);
       if (S.view === 'history') renderHistory();
+      if (S.view === 'power') renderPower();
       toast('Réponses de test effacées.');
     });
   }
@@ -869,13 +1168,16 @@
   renderScore();
   renderPath(true);
 
+  updatePowerDot();
   pull().then((changed) => {
     flush();
     if (changed && $('#quiz').hidden) {
       renderScore();
-      if (S.view === 'path') renderPath(true); else renderHistory();
+      if (S.view === 'path') renderPath(true); else if (S.view === 'power') renderPower(); else renderHistory();
     }
+    if ($('#quiz').hidden) checkForm();
   });
+  pullDragon();
   window.addEventListener('online', flush);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { flush(); if ($('#quiz').hidden && S.view === 'path') renderPath(false); }
