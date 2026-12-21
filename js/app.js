@@ -819,14 +819,14 @@
     return `<button type="button" class="intro-btn" data-intro="${v}"><img src="img/avatar-1.jpg" alt="" width="40" height="40">Revoir l'explication</button>`;
   }
 
-  // Menu Transformation : on ne voit que les formes atteintes et, floue, la prochaine.
+  // Menu Transformation : la liste ne montre que les formes atteintes ; la prochaine, floue, attend au bout de la barre.
   function renderPower() {
     const p = power();
     const k = formIndex(p.energy);
     const f = FORMS[k];
     const next = FORMS[k + 1];
     const pct = next ? ((p.energy - f.min) / (next.min - f.min)) * 100 : 100;
-    const shown = FORMS.slice(0, k + 2);
+    const shown = FORMS.slice(0, k + 1);
     $('#powerView').innerHTML = `
       ${introBtn('power')}
       <div class="pw-hero" style="--aura:${f.aura}">
@@ -834,15 +834,18 @@
         <h1 class="pw-form">${esc(f.name)}</h1>
         <div class="pw-meter">
           <div class="pw-energy"><b>${p.energy}</b> d'énergie</div>
-          <div class="pw-bar" role="progressbar" aria-valuemin="${f.min}" aria-valuemax="${next ? next.min : p.energy}" aria-valuenow="${p.energy}"><i style="width:${Math.max(3, pct)}%"></i></div>
+          <div class="pw-track">
+            <div class="pw-bar" role="progressbar" aria-valuemin="${f.min}" aria-valuemax="${next ? next.min : p.energy}" aria-valuenow="${p.energy}"><i style="width:${Math.max(3, pct)}%"></i></div>
+            ${next ? `<span class="pw-next" style="--aura:${next.aura}" aria-label="Prochaine transformation : mystère"><img src="img/lui-${k + 1}.jpg" alt="" width="400" height="400"><b>?</b></span>` : ''}
+          </div>
           <p>${next ? `Prochaine transformation dans <b>${next.min - p.energy}</b> d'énergie.` : 'Puissance maximale : tu es le plus fort de tous les univers !'}</p>
         </div>
         <p class="pw-rule">Chaque bonne réponse donne de l'énergie : 1 si facile, 2 si moyenne, 3 si difficile.</p>
       </div>
       <section class="panel pw-forms"><h2>Tes transformations</h2><div class="pw-grid">
-        ${shown.map((x, i) => `<div class="pw-f${i <= k ? ' is-on' : ''}${i === k ? ' is-now' : ''}" style="--aura:${x.aura}">
+        ${shown.map((x, i) => `<div class="pw-f is-on${i === k ? ' is-now' : ''}" style="--aura:${x.aura}">
           <span class="pw-f-img"><img src="img/lui-${i}.jpg" alt="" loading="lazy" width="400" height="400"></span>
-          <span class="pw-f-name">${i <= k ? esc(x.name) : '???'}</span><small>${i <= k ? (x.min ? `${x.min} d'énergie` : 'Au départ') : `À ${x.min} d'énergie`}</small></div>`).join('')}
+          <span class="pw-f-name">${esc(x.name)}</span><small>${x.min ? `${x.min} d'énergie` : 'Au départ'}</small></div>`).join('')}
       </div></section>`;
   }
 

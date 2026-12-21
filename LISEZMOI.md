@@ -48,7 +48,7 @@ N'utilise que des musiques libres de droits : l'appli est publique.
 ## Transformation et Invocation
 
 - Chaque bonne réponse donne de l'énergie : 1 si facile, 2 si moyenne, 3 si difficile (893 possibles sur l'année).
-- Menu **Transformation** : son avatar se transforme à chaque palier. Il ne voit que les formes atteintes et la suivante, floue.
+- Menu **Transformation** : son avatar se transforme à chaque palier. La liste ne montre que les formes atteintes ; la suivante, floue, attend au bout de la barre d'énergie.
 - Paliers et images : (`FORMS` dans `js/config.js`, images `img/lui-0.jpg` à `img/lui-8.jpg`). L'Ultra Instinct maîtrisé demande 800, soit environ 90 % de bonnes réponses.
 - Menu **Invocation** : il échange ses points contre des boules de cristal (8 points la boule, `BALL_PRICE`). Avec les 7, il invoque Shenron et écrit un vœu. Dépenser ne fait pas baisser son énergie.
 - Le vœu est gardé en ligne (table `dragon`) et ton téléphone en mode test reçoit une notification, si les notifications y sont activées.

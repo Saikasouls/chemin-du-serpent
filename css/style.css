@@ -555,6 +555,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: linear-gradient(90deg, var(--gi), var(--gi-light)); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .15);
   transition: width .8s cubic-bezier(.2, .9, .3, 1);
 }
+.pw-track { display: flex; align-items: center; }
+.pw-track .pw-bar { flex: 1; }
+/* Prochaine forme, floue, au bout de la barre d'énergie */
+.pw-next {
+  position: relative; flex: none; width: 66px; height: 66px; margin-left: -10px; border-radius: 50%; overflow: hidden;
+  border: 3px solid var(--ink); background: var(--stone-dark); box-shadow: 0 0 14px 3px color-mix(in srgb, var(--aura) 60%, transparent);
+}
+.pw-next img { width: 100%; height: 100%; object-fit: cover; display: block; filter: blur(3.5px) brightness(.85); transform: scale(1.15); }
+.pw-next b {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-family: var(--display); font-weight: 400; font-size: 26px; color: #fff; text-shadow: 2px 2px 0 var(--ink), 0 0 8px var(--ink);
+}
 .pw-meter p, .pw-rule { margin: 0; font-weight: 600; font-size: 15px; }
 .pw-rule { opacity: .75; font-size: 14px; max-width: 34ch; }
 
