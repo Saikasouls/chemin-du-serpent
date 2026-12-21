@@ -970,7 +970,7 @@
       <div class="sh-balls" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<span style="--i:${n - 1}">${ballSVG(n)}</span>`).join('')}</div>
       ${shenronSVG()}
       <div class="sh-talk">
-        <p class="sh-line" id="shLine">Je suis Shenron, le dragon sacré. Je peux exaucer un vœu. Énonce-le&nbsp;!</p>
+        <p class="sh-line" id="shLine">Je suis Shenron, le dragon sacré. Énonce ton vœu&nbsp;: je le transmettrai à Saika&nbsp;!</p>
         <form id="shForm" class="sh-form">
           <label for="shWish" class="sr-only">Ton vœu</label>
           <textarea id="shWish" maxlength="500" rows="3" placeholder="Mon vœu, c'est…" required></textarea>
@@ -1005,7 +1005,7 @@
         // Saika reçoit le vœu sur son téléphone.
         fetch(CFG.PUSH_FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wish: rows[0].id }) }).catch(() => {});
         SFX('right');
-        $('#shLine').innerHTML = 'Ton vœu sera exaucé&nbsp;! Saika s\'en charge. Adieu&nbsp;!';
+        $('#shLine').innerHTML = 'Ton vœu a été transmis à Saika. Il sera exaucé&nbsp;! Adieu&nbsp;!';
         $('#shForm').remove();
         const later = $('#shLater');
         later.textContent = 'Merci, Shenron !';

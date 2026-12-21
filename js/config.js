@@ -19,14 +19,15 @@ window.DBZ_CONFIG = {
   INTRO_TRANSFORMATION: [
     { avatar: 1, text: "Bienvenue dans ta salle d'entraînement !" },
     { avatar: 2, text: "Chaque bonne réponse te donne de l'énergie : 1 point si la question est facile, 2 si elle est moyenne, 3 si elle est difficile." },
-    { avatar: 4, text: "Quand ton énergie atteint un palier… tu te transformes ! Mais je ne te dirai pas combien de formes t'attendent." },
+    { avatar: 4, text: 'Quand ton énergie atteint un palier… tu te transformes !' },
     { avatar: 3, text: "À toi de découvrir jusqu'où ira ta puissance !", button: 'Compris !' },
   ],
   INTRO_INVOCATION: [
     { avatar: 1, text: 'Ici, tu peux réunir les 7 boules de cristal !' },
     { avatar: 2, text: "Tes points d'énergie servent aussi de monnaie : chaque boule coûte 8 points. Et dépenser ne fait pas baisser ton énergie." },
-    { avatar: 4, text: "Avec les 7 boules, tu pourras invoquer Shenron… et il exaucera un vœu. N'importe lequel… ou presque !" },
-    { avatar: 3, text: "Et c'est moi qui me chargerai de le réaliser. Alors choisis bien !", button: "J'ai hâte !" },
+    { avatar: 4, text: "Avec les 7 boules, tu pourras invoquer Shenron. Mais attention : Shenron n'est qu'un messager. C'est moi qui exaucerai ton vœu !" },
+    { avatar: 2, text: 'Mes pouvoirs sont donc un peu limités : je ne pourrai malheureusement pas t\'acheter une voiture ou une maison !' },
+    { avatar: 3, text: 'Mais pour plein d\'autres vœux, je serai là ! Alors choisis bien.', button: "J'ai hâte !" },
   ],
 
   // Énergie gagnée par bonne réponse, selon la difficulté.
