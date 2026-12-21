@@ -445,6 +445,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 3px solid var(--ink);
   box-shadow: 0 0 0 3px var(--gi), 0 0 0 5px var(--ink), 0 0 34px 12px rgba(255, 210, 80, .55);
 }
+.welcome-avatar img.is-pop { animation: facePop .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes facePop { from { transform: scale(.86) rotate(-4deg); } }
+/* Bulle de dialogue sous l'avatar */
+.welcome-line {
+  position: relative; margin: 10px 0 0; padding: 14px 16px; min-height: var(--line-h, 120px);
+  display: grid; place-items: center; text-wrap: balance;
+  background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px;
+  box-shadow: 3px 3px 0 var(--ink); font-size: 16px; line-height: 1.45; font-weight: 600;
+}
+.welcome-line::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 18px; height: 18px; margin-left: -9px;
+  background: #fff; border: solid var(--ink); border-width: 3px 0 0 3px; transform: rotate(45deg);
+}
+.welcome-line.is-big { font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.05; letter-spacing: .5px; color: var(--gi); text-shadow: 2px 2px 0 var(--ink); }
+.welcome-line .ghost { color: transparent; text-shadow: none; }
+.welcome-dots { display: flex; justify-content: center; gap: 8px; }
+.welcome-dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(40, 25, 80, .18); transition: background .2s; }
+.welcome-dots span.is-on { background: var(--gi); }
 .welcome-avatar .welcome-ball {
   position: absolute; left: -8px; bottom: -6px; margin: 0;
   width: 52px; height: 52px; border-width: 3px; font-size: 16px;

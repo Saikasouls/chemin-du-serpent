@@ -5,11 +5,15 @@ window.DBZ_CONFIG = {
   // Le joueur « test » joue toujours en mode 'suite', quel que soit ce réglage.
   UNLOCK_MODE: 'date',
 
-  // Message affiché à la toute première ouverture.
-  WELCOME_TITLE: 'Joyeux anniversaire !',
-  WELCOME_TEXT:
-    "Chaque jour, une nouvelle question t'attend sur le chemin du Serpent. " +
-    "Prends le temps d'y réfléchir avant de regarder les réponses. Bonne route, guerrier !",
+  // Dialogue affiché à la toute première ouverture : une réplique par écran.
+  // avatar : 1 = salut, 2 = défi, 3 = enthousiaste, 4 = étonnée (fichiers img/avatar-1.jpg à 4).
+  // big : réplique en grand titre. button : texte du bouton sur la dernière réplique.
+  WELCOME: [
+    { avatar: 1, big: true, text: 'Joyeux anniversaire, Dovahkira !' },
+    { avatar: 4, text: "Il paraît que tu es incollable sur l'univers de Dragon Ball ?" },
+    { avatar: 2, text: "Je te mets au défi : une question par jour, pendant un an. Réussis-les toutes pour amasser assez d'énergie et devenir le plus fort de tous les univers !" },
+    { avatar: 3, text: 'Alors, montre-moi que tu es le plus fort !', button: 'Relever le défi' },
+  ],
 
   // Base de données en ligne (Supabase) où sont gardées les réponses.
   SUPABASE_URL: 'https://gqukinmaytysenxkmhyf.supabase.co',

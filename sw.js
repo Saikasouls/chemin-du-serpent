@@ -1,10 +1,10 @@
 // Garde une copie de l'appli pour qu'elle s'ouvre même sans réseau.
 // Avec du réseau, l'appli charge toujours la dernière version en ligne.
 // Change VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'serpent-v15';
+const VERSION = 'serpent-v16';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/musiques.js', 'js/sound.js', 'js/app.js',
-  'img/clouds.png', 'img/avatar.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
+  'img/clouds.png', 'img/avatar-1.jpg', 'img/avatar-2.jpg', 'img/avatar-3.jpg', 'img/avatar-4.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
 ];
 
 self.addEventListener('install', (e) => {

@@ -776,17 +776,59 @@
   $('#brandBtn').addEventListener('click', () => switchView('path'));
 
   // ---------- Accueil et mode test ----------
-  if (!localStorage.getItem(KEY_WELCOME)) {
-    $('#welcomeTitle').textContent = CFG.WELCOME_TITLE.replace(/ ([!?:;])/g, '\u00A0$1');
-    $('#welcomeText').textContent = CFG.WELCOME_TEXT;
-    $('#welcome').hidden = false;
-    $('#welcomeGo').addEventListener('click', () => {
+  // Dialogue d'accueil : une réplique par écran, l'avatar change selon ce qui est dit.
+  function showWelcome() {
+    const steps = CFG.WELCOME;
+    const face = $('#welcomeFace'), line = $('#welcomeLine'), go = $('#welcomeGo'), dots = $('#welcomeDots');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    steps.forEach((st) => { new Image().src = `img/avatar-${st.avatar}.jpg`; });
+    dots.innerHTML = steps.map(() => '<span></span>').join('');
+    let i = -1, timer = null, full = '';
+
+    const finish = () => { clearInterval(timer); timer = null; line.innerHTML = `<span>${esc(full)}</span>`; };
+    const show = (n) => {
+      i = n;
+      const st = steps[n];
+      full = st.text.replace(/ ([!?:;])/g, '\u00A0$1');
+      if (face.getAttribute('src') !== `img/avatar-${st.avatar}.jpg`) {
+        face.src = `img/avatar-${st.avatar}.jpg`;
+        face.classList.remove('is-pop'); void face.offsetWidth; face.classList.add('is-pop');
+      }
+      line.classList.toggle('is-big', !!st.big);
+      [...dots.children].forEach((d, k) => d.classList.toggle('is-on', k <= n));
+      go.textContent = n === steps.length - 1 ? (st.button || "C'est parti") : 'Suite';
+      if (calm) { finish(); return; }
+      // Le texte s'écrit lettre par lettre ; la fin reste là en transparent pour que rien ne bouge.
+      let k = 0;
+      clearInterval(timer);
+      timer = setInterval(() => {
+        k += 1;
+        line.innerHTML = `<span>${esc(full.slice(0, k))}<span class="ghost">${esc(full.slice(k))}</span></span>`;
+        if (k >= full.length) finish();
+      }, st.big ? 45 : 24);
+    };
+    const next = () => {
+      if (timer) { finish(); return; } // premier appui : on affiche toute la réplique
+      if (i < steps.length - 1) { SFX('tap'); show(i + 1); return; }
       localStorage.setItem(KEY_WELCOME, '1');
       SFX('start');
       setTimeout(renderNotif, 900);
       $('#welcome').hidden = true;
-    });
+    };
+    go.addEventListener('click', next);
+    line.addEventListener('click', () => { if (timer) finish(); });
+    $('#welcome').hidden = false;
+    // La bulle prend la hauteur de la plus longue réplique : rien ne saute d'un écran à l'autre.
+    const tallest = Math.max(...steps.map((st) => {
+      line.classList.toggle('is-big', !!st.big);
+      line.innerHTML = `<span>${esc(st.text)}</span>`;
+      return line.firstChild.offsetHeight;
+    }));
+    line.style.setProperty('--line-h', `${tallest + 34}px`);
+    show(0);
   }
+
+  if (!localStorage.getItem(KEY_WELCOME)) showWelcome();
 
   if (TEST) {
     const badge = $('#testBadge');
