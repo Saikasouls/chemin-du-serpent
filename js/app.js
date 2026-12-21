@@ -286,11 +286,13 @@
     const { d, segs } = curve([start, ...pts, { x: head.x, y: head.y - 30 }]);
     const rnd = seeded(42);
 
-    // Gros nuages au fond, sur les bords.
+    // Gros nuages du milieu, sur les bords : ils défilent à 60 % de la vitesse du serpent (voir parallax),
+    // donc on les répartit sur 60 % de la hauteur, un peu plus serrés.
     let back = '';
-    for (let y = 300; y < H - 200; y += 190) {
+    const backEnd = H * BACK_SPEED + window.innerHeight;
+    for (let y = 200; y < backEnd; y += 150) {
       const side = rnd() > 0.5 ? 1 : -1;
-      back += puff(W / 2 + side * (W * 0.42 + rnd() * 30), y + rnd() * 80, 0.7 + rnd() * 0.5);
+      back += puff(W / 2 + side * (W * 0.42 + rnd() * 30), y + rnd() * 70, 0.6 + rnd() * 0.5);
     }
     // Petits nuages qui passent devant le serpent, pour la profondeur.
     let front = '';
@@ -310,7 +312,6 @@
             fill="none" stroke="#3D6BAD" stroke-width="1.6" opacity=".8"/>
         </pattern>
       </defs>
-      ${back}
       <path d="${d}" fill="none" stroke="rgba(170,60,0,.45)" stroke-width="${BODY + 16}" stroke-linecap="round" transform="translate(8,18)"/>
       ${fins(segs)}
       <path d="${d}" fill="none" stroke="#1F3F73" stroke-width="${BODY + 7}" stroke-linecap="round"/>
@@ -349,7 +350,9 @@
 
     const labels = `<span class="road-label" style="left:${head.x}px;top:${head.y + 285}px">Arrivée</span>`;
 
-    road.innerHTML = svg + labels + nodes;
+    const backSvg = `<svg class="road-back" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${back}</svg>`;
+    road.innerHTML = backSvg + svg + labels + nodes;
+    parallax();
 
     if (scrollToCurrent) {
       const target = pts[Math.max(0, cur)] || pts[0];
@@ -357,6 +360,34 @@
       window.scrollTo({ top: Math.max(0, y), behavior: scrollToCurrent === 'smooth' ? 'smooth' : 'auto' });
     }
   }
+
+  // ---------- Profondeur du fond ----------
+  // Loin : la mer de nuages, fixe ; deux copies grossissent vers l'horizon en boucle, en fondu,
+  // pour donner l'impression d'avancer. Milieu : les gros nuages, plus lents que le serpent.
+  const BACK_SPEED = 0.6;
+  const CYCLE = 1400; // pixels de défilement pour une boucle d'avancée
+  const ZOOM = 0.3;
+  const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bgLayers = [...document.querySelectorAll('.path-bg i')];
+  function parallax() {
+    if (S.view !== 'path') return;
+    const y = window.scrollY;
+    const back = $('.road-back');
+    if (back) back.style.transform = `translate3d(0, ${(y * (1 - BACK_SPEED)).toFixed(1)}px, 0)`;
+    if (CALM) return;
+    [0, 0.5].forEach((offset, k) => {
+      const ph = ((y / CYCLE + offset) % 1 + 1) % 1;
+      const el = bgLayers[k + 1];
+      el.style.transform = `scale(${(1 + ZOOM * ph).toFixed(4)})`;
+      el.style.opacity = Math.sin(Math.PI * ph).toFixed(3);
+    });
+  }
+  let parallaxQueued = false;
+  window.addEventListener('scroll', () => {
+    if (parallaxQueued) return;
+    parallaxQueued = true;
+    requestAnimationFrame(() => { parallaxQueued = false; parallax(); });
+  }, { passive: true });
 
   $('#road').addEventListener('click', (e) => {
     const btn = e.target.closest('.node');

@@ -125,16 +125,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ---------- Le chemin ---------- */
-.path-view {
-  position: relative;
-  background: #F08010 url(../img/clouds.png) repeat;
-  background-size: 300px;
+.path-view { position: relative; }
+/* Fond du chemin : la mer de nuages, fixe à l'écran. Deux copies avancent vers l'horizon
+   au fil du défilement (effet de vol), par-dessus une copie immobile. */
+.path-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #F2B84E; }
+.path-bg i {
+  position: absolute; inset: 0; background: url(../img/fond-nuages.jpg) 50% 28% / cover no-repeat;
+  transform-origin: 50% 28%; will-change: transform, opacity;
 }
-.path-view::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0;
-  height: calc(var(--top-h) + var(--safe-t) + 250px);
-  background: linear-gradient(180deg, #A43CC8 0%, #DE5FB9 34%, rgba(246, 140, 170, .92) 55%, rgba(255, 170, 110, 0) 100%);
-}
+.path-bg i + i { opacity: 0; }
+/* Nuages du milieu : ils défilent moins vite que le serpent. */
+.road > svg.road-back { will-change: transform; opacity: .8; }
 .road { position: relative; z-index: 1; margin: 0 auto; max-width: 520px; }
 .road > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
