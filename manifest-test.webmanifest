@@ -1,0 +1,30 @@
+{
+  "name": "Le chemin du Serpent (test)",
+  "short_name": "Serpent test",
+  "description": "Une question Dragon Ball par jour.",
+  "lang": "fr",
+  "start_url": "./?joueur=test",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2A1A5E",
+  "theme_color": "#2A1A5E",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

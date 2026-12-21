@@ -31,6 +31,12 @@
   if (fakeDay && /^\d{4}-\d{2}-\d{2}$/.test(fakeDay)) sessionStorage.setItem('dbz_fake_day', fakeDay);
   else if (fakeDay) sessionStorage.removeItem('dbz_fake_day'); // ?jour=non arrête la simulation
   url.searchParams.delete('jour');
+  // En test, l'adresse garde ?joueur=test et le manifeste de test est utilisé : sur iPhone, l'appli
+  // ajoutée à l'écran d'accueil a sa propre mémoire, elle doit donc rouvrir elle aussi en mode test.
+  if (TEST) {
+    url.searchParams.set('joueur', 'test');
+    document.querySelector('link[rel="manifest"]').href = 'manifest-test.webmanifest';
+  }
   history.replaceState(null, '', url);
   const FORCE_DATE = TEST ? sessionStorage.getItem('dbz_fake_day') : null;
   const MODE = TEST ? (FORCE_DATE ? 'date' : 'suite') : CFG.UNLOCK_MODE;
