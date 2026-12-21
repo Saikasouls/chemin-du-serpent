@@ -436,7 +436,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .welcome-ball::after { content: '★'; }
 .welcome-ball.four::after { content: none; }
-.welcome-ball.four svg { width: 88%; height: 88%; display: block; filter: drop-shadow(0 1px 0 rgba(110, 12, 12, .35)); }
+.welcome-ball.four { background: none; border: 0; padding: 0; }
+.welcome-ball.four svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 /* Avatar sur le message d'accueil, avec une petite boule de cristal en badge */
 .welcome-avatar { position: relative; width: 150px; height: 150px; margin: -112px auto 2px; }
 .welcome-avatar img {

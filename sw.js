@@ -1,7 +1,7 @@
 // Garde une copie de l'appli pour qu'elle s'ouvre même sans réseau.
 // Avec du réseau, l'appli charge toujours la dernière version en ligne.
 // Change VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'serpent-v13';
+const VERSION = 'serpent-v14';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/musiques.js', 'js/sound.js', 'js/app.js',
   'img/clouds.png', 'img/avatar.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
