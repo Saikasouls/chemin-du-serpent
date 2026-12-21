@@ -1,6 +1,6 @@
 // Garde l'appli en cache pour qu'elle s'ouvre vite, même sans réseau.
 // Change VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'serpent-v3';
+const VERSION = 'serpent-v4';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/data.js', 'js/app.js',
   'img/clouds.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

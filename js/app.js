@@ -21,6 +21,8 @@
   if (asked === 'test' || asked === 'lui') {
     localStorage.setItem('dbz_player', asked);
     url.searchParams.delete('joueur');
+    // Un téléphone qui passe en test n'est pas le sien : on oublie ce qu'il y avait gardé pour lui.
+    if (asked === 'test') ['dbz_answers_lui', 'dbz_pending_lui', 'dbz_welcomed_lui'].forEach((k) => localStorage.removeItem(k));
   }
   const PLAYER = localStorage.getItem('dbz_player') || 'lui';
   const TEST = PLAYER === 'test';
@@ -52,6 +54,10 @@
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ key.charCodeAt(i % key.length);
     return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  // Texte affiché : espace insécable avant ? ! : ; » et après «, pour ne jamais les laisser seuls en début de ligne.
+  function txt(s) {
+    return esc(s).replace(/ ([?!:;»])/g, '\u00A0$1').replace(/« /g, '«\u00A0');
   }
   function readJSON(k, fallback) {
     try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; }
@@ -383,7 +389,7 @@
       </div>
       <article class="panel q-panel">
         <div class="meta">${chip(q.t)}${diffDots(q.d)}</div>
-        <h2 class="q-text" id="qText">${esc(q.q)}</h2>
+        <h2 class="q-text" id="qText">${txt(q.q)}</h2>
       </article>
       ${done ? '' : `<div class="think" id="think">
         <p>Prends le temps d'y réfléchir. Tu as une idée ?</p>
@@ -410,7 +416,7 @@
     const letters = ['A', 'B', 'C', 'D'];
     box.innerHTML = choicesOf(q).map((c, k) =>
       `<button type="button" class="answer" data-c="${esc(c)}" style="animation-delay:${review ? 0 : k * 110}ms">
-        <span class="letter">${letters[k]}</span><span>${esc(c)}</span></button>`).join('');
+        <span class="letter">${letters[k]}</span><span>${txt(c)}</span></button>`).join('');
     if (review) {
       markAnswers(q, chosen);
       showVerdict(q, chosen, true);
@@ -446,11 +452,11 @@
     v.className = `verdict ${ok ? 'ok' : 'ko'}${review ? ' review' : ''}`;
     v.innerHTML = `${ok && !review ? '<div class="burst"></div>' : ''}
       <div class="verdict-text">${ok ? 'Bonne réponse !' : 'Raté !'}</div>
-      ${ok ? '' : `<div class="verdict-sub">La bonne réponse était : <b>${esc(q.a)}</b></div>`}`;
+      ${ok ? '' : `<div class="verdict-sub">La bonne réponse était : <b>${txt(q.a)}</b></div>`}`;
 
     $('#after').innerHTML = `<article class="panel anecdote" style="animation-delay:${review ? 0 : 450}ms">
         <h3>Le savais-tu ?</h3>
-        <p>${esc(q.n)}</p>
+        <p>${txt(q.n)}</p>
         ${q.s ? `<a class="source" href="${esc(q.s)}" target="_blank" rel="noopener">
           <svg viewBox="0 0 16 16"><path d="M9 2h5v5M14 2L7 9M12 9.5V14H2V4h4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Voir la source <small>${esc(hostOf(q.s))}</small></a>` : ''}
@@ -519,6 +525,7 @@
   }
 
   async function pull() {
+    const startedAt = new Date().toISOString();
     try {
       const res = await fetch(`${API}?player=eq.${PLAYER}&select=question_id,chosen,is_correct,answered_at`, { headers: HEADERS });
       if (!res.ok) return false;
@@ -531,11 +538,14 @@
           changed = true;
         }
       }
-      // Une réponse gardée sur le téléphone mais absente en ligne est renvoyée.
+      // La base en ligne fait foi : une réponse effacée en ligne disparaît aussi du téléphone,
+      // sauf si elle attend encore d'être envoyée.
       const online = new Set(rows.map((r) => r.question_id));
-      for (const [id, a] of Object.entries(S.answers)) {
-        if (!online.has(Number(id)) && !S.pending.some((p) => p.question_id === Number(id))) {
-          S.pending.push({ question_id: Number(id), chosen: a.chosen, is_correct: a.ok, answered_at: a.at });
+      for (const id of Object.keys(S.answers)) {
+        const a = S.answers[id];
+        if (!online.has(Number(id)) && a.at < startedAt && !S.pending.some((p) => p.question_id === Number(id))) {
+          delete S.answers[id];
+          changed = true;
         }
       }
       save();
@@ -578,7 +588,7 @@
     const items = list.map(({ q, i, a }) => `<button type="button" class="panel h-item ${a.ok ? 'ok' : 'ko'}" data-i="${i}">
         <span class="h-num">${i + 1}</span>
         <span>
-          <div class="h-q">${esc(q.q)}</div>
+          <div class="h-q">${txt(q.q)}</div>
           <div class="h-a">${a.ok
             ? `<span class="good">${esc(q.a)}</span>`
             : `<span class="bad">${esc(a.chosen)}</span><br>Bonne réponse : <span class="good">${esc(q.a)}</span>`}</div>
@@ -594,9 +604,12 @@
       </div>
       <div class="panel themes">${themeRows}</div>
       <div class="filters">
-        <div class="filter-row">${fchip('theme', 'all', 'Tous les thèmes')}${Object.keys(THEMES).map((t) => fchip('theme', t, t, THEMES[t])).join('')}</div>
-        <div class="filter-row">${fchip('result', 'all', 'Toutes')}${fchip('result', 'ok', 'Justes', '#2FBF55')}${fchip('result', 'ko', 'Fausses', '#E5433B')}
-          ${fchip('diff', 'all', 'Toutes difficultés')}${fchip('diff', 'Facile', 'Facile')}${fchip('diff', 'Moyen', 'Moyen')}${fchip('diff', 'Difficile', 'Difficile')}</div>
+        <div class="filter-group"><span class="filter-label">Thème</span>
+          <div class="chips">${fchip('theme', 'all', 'Tous')}${Object.keys(THEMES).map((t) => fchip('theme', t, t, THEMES[t])).join('')}</div></div>
+        <div class="filter-group"><span class="filter-label">Résultat</span>
+          <div class="seg">${fchip('result', 'all', 'Toutes')}${fchip('result', 'ok', 'Justes', '#2FBF55')}${fchip('result', 'ko', 'Fausses', '#E5433B')}</div></div>
+        <div class="filter-group"><span class="filter-label">Difficulté</span>
+          <div class="seg">${fchip('diff', 'all', 'Toutes')}${fchip('diff', 'Facile', 'Facile')}${fchip('diff', 'Moyen', 'Moyen')}${fchip('diff', 'Difficile', 'Difficile')}</div></div>
       </div>
       <div class="sort"><span>${list.length} question${list.length > 1 ? 's' : ''}</span>
         <button type="button" data-sort>${S.sort === 'recent' ? 'Trier par numéro' : 'Trier par date de réponse'}</button></div>

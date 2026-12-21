@@ -3,7 +3,7 @@ window.DBZ_CONFIG = {
   // 'suite' : chaque question se débloque dès que la précédente est jouée (pour tester).
   // 'date'  : chaque question se débloque le jour indiqué dans la colonne Date (version finale).
   // Le joueur « test » joue toujours en mode 'suite', quel que soit ce réglage.
-  UNLOCK_MODE: 'suite',
+  UNLOCK_MODE: 'date',
 
   // Message affiché à la toute première ouverture.
   WELCOME_TITLE: 'Joyeux anniversaire !',

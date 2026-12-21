@@ -340,12 +340,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar { grid-column: 1 / -1; height: 10px; background: #EADFCB; border-radius: 99px; border: 2px solid var(--ink); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c); }
 
-.filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-.filter-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
-.filter-row::-webkit-scrollbar { display: none; }
+.filters { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.filter-label { color: var(--paper); font-weight: 800; font-size: 14px; padding-left: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { display: flex; gap: 6px; }
+.seg .fchip { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; text-align: center; }
 .fchip {
-  flex: none; border: 2px solid var(--ink); background: rgba(255, 248, 236, .85);
-  border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 800; white-space: nowrap;
+  flex: none; border: 2px solid var(--ink); background: rgba(255, 248, 236, .9);
+  border-radius: 99px; padding: 5px 12px; font-size: 14px; font-weight: 800; white-space: nowrap;
 }
 .fchip.is-on { background: var(--ink); color: var(--paper); }
 .fchip[style*="--c"].is-on { background: var(--c); color: #fff; }
