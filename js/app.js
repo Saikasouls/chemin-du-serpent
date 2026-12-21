@@ -363,10 +363,12 @@
     const i = Number(btn.dataset.i);
     const st = stateOf(i);
     if (st === 'locked') {
+      SFX('locked');
       if (MODE === 'suite') toast(`Réponds d'abord à la question ${firstUnanswered() + 1}.`);
       else toast(`Cette question se débloque le ${frDate(Q[i].date)}.`);
       return;
     }
+    SFX('open');
     openQuestion(i);
   });
 
@@ -406,6 +408,7 @@
     } else {
       $('#reveal').addEventListener('click', () => {
         $('#think').remove();
+        SFX('reveal');
         showAnswers(q, null, false);
       });
     }
@@ -428,6 +431,7 @@
       const choice = btn.dataset.c;
       const ok = choice === q.a;
       record(q, choice, ok);
+      SFX(ok ? 'right' : 'wrong');
       markAnswers(q, choice);
       if (navigator.vibrate) navigator.vibrate(ok ? 40 : [60, 50, 60]);
       showVerdict(q, choice, false);
@@ -478,6 +482,7 @@
       const node = $(`.node[data-i="${cur}"]`);
       if (node && justAnswered) {
         node.classList.add('pop');
+        if (stateOf(cur) === 'open') setTimeout(() => SFX('unlock'), 250);
         const r = node.getBoundingClientRect();
         if (r.top < 80 || r.bottom > window.innerHeight - 90) {
           window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.45, behavior: 'smooth' });
@@ -642,7 +647,22 @@
     if (v === 'path') renderPath(true);
     else { renderHistory(); window.scrollTo(0, 0); }
   }
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchView(t.dataset.view)));
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { SFX('tap'); switchView(t.dataset.view); }));
+
+  // ---------- Son ----------
+  function SFX(name) { if (window.DBZ_SOUND) window.DBZ_SOUND.play(name); }
+  function renderSoundBtn() {
+    const on = !window.DBZ_SOUND || window.DBZ_SOUND.on;
+    const b = $('#soundBtn');
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son');
+  }
+  $('#soundBtn').addEventListener('click', () => {
+    if (!window.DBZ_SOUND) return;
+    toast(window.DBZ_SOUND.toggle() ? 'Son activé' : 'Son coupé');
+    renderSoundBtn();
+  });
+  renderSoundBtn();
   $('#brandBtn').addEventListener('click', () => switchView('path'));
 
   // ---------- Accueil et mode test ----------
@@ -652,6 +672,7 @@
     $('#welcome').hidden = false;
     $('#welcomeGo').addEventListener('click', () => {
       localStorage.setItem(KEY_WELCOME, '1');
+      SFX('start');
       $('#welcome').hidden = true;
     });
   }
