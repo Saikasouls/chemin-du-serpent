@@ -436,15 +436,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .welcome-ball::after { content: '★'; }
 /* Avatar sur le message d'accueil, avec une petite boule de cristal en badge */
-.welcome-avatar { position: relative; width: 124px; height: 124px; margin: -92px auto 4px; }
+.welcome-avatar { position: relative; width: 150px; height: 150px; margin: -112px auto 2px; }
 .welcome-avatar img {
   display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #6FB6EA;
-  border: 4px solid var(--ink);
-  box-shadow: 0 0 0 5px var(--gi), 0 0 0 9px var(--ink), 0 0 38px 16px rgba(255, 210, 80, .6);
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px var(--gi), 0 0 0 5px var(--ink), 0 0 34px 12px rgba(255, 210, 80, .55);
 }
 .welcome-avatar .welcome-ball {
-  position: absolute; right: -10px; bottom: -6px; margin: 0;
-  width: 42px; height: 42px; border-width: 3px; font-size: 18px;
+  position: absolute; right: -4px; bottom: -2px; margin: 0;
+  width: 38px; height: 38px; border-width: 3px; font-size: 16px;
   box-shadow: 0 0 0 3px var(--ink), 0 0 16px 5px rgba(255, 210, 80, .6);
 }
 
