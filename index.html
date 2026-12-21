@@ -49,6 +49,8 @@
 
   <main id="powerView" class="view power-view" hidden></main>
 
+  <main id="dragonView" class="view power-view" hidden></main>
+
   <aside id="notifCard" class="notif-card panel" hidden>
     <svg class="notif-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.5L4.2 16h15.6L18 12.5V9a6 6 0 0 0-6-6z" fill="#FFB52E" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 18.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <p><b>Une notification chaque jour ?</b> La question du jour à 8 h, et un rappel à 20 h si tu n'as pas encore répondu.</p>
@@ -69,7 +71,11 @@
     </button>
     <button type="button" class="tab" data-view="power">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
-      Puissance<span class="tab-dot" id="powerDot" hidden></span>
+      Transformation
+    </button>
+    <button type="button" class="tab" data-view="dragon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.8l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="currentColor"/></svg>
+      Invocation<span class="tab-dot" id="powerDot" hidden></span>
     </button>
   </nav>
 

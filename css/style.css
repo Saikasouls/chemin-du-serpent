@@ -418,6 +418,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 800; font-size: 13px;
 }
 .tab svg { width: 26px; height: 26px; }
+@media (max-width: 420px) { .tabbar { gap: 4px; padding-left: 6px; padding-right: 6px; } .tab { font-size: 11.5px; letter-spacing: -.2px; min-width: 0; } }
 .tab.is-active { color: var(--gi-light); background: rgba(255, 255, 255, .08); }
 
 /* ---------- Accueil, menu test, toast ---------- */
@@ -507,7 +508,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tab { position: relative; }
 .tab-dot {
-  position: absolute; top: 6px; left: calc(50% + 10px); width: 12px; height: 12px; border-radius: 50%;
+  position: absolute; top: 6px; left: calc(50% + 8px); width: 12px; height: 12px; border-radius: 50%;
   background: var(--gi); border: 2px solid var(--ink); animation: dotPulse 1.6s ease-in-out infinite;
 }
 @keyframes dotPulse { 50% { transform: scale(1.25); } }
@@ -520,7 +521,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .power-view { max-width: 600px; margin: 0 auto; padding-left: 16px; padding-right: 16px; display: flex; flex-direction: column; gap: 22px; }
 .power-view h2 { margin: 0 0 10px; font-family: var(--display); font-weight: 400; font-size: 28px; letter-spacing: .5px; color: var(--blue); }
-.pw-hero { padding-top: 26px; text-align: center; color: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.intro-btn {
+  align-self: flex-end; margin: 16px 0 -12px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 3px 12px 3px 3px; border-radius: 99px; border: 2px solid var(--ink); background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 var(--ink);
+}
+.intro-btn img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gi); }
+.intro-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.dg-ball { width: 120px; height: 120px; filter: drop-shadow(0 0 22px rgba(255, 200, 70, .85)); animation: auraFlicker 1.6s ease-in-out infinite alternate; }
+.dg-ball svg { width: 100%; height: 100%; display: block; }
+.pw-hero { padding-top: 4px; text-align: center; color: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .pw-avatar { position: relative; width: 196px; height: 196px; }
 .pw-avatar::before {
   content: ''; position: absolute; inset: -26px; border-radius: 50%; z-index: -1;

@@ -22,7 +22,7 @@
     localStorage.setItem('dbz_player', asked);
     url.searchParams.delete('joueur');
     // Un téléphone qui passe en test n'est pas le sien : on oublie ce qu'il y avait gardé pour lui.
-    if (asked === 'test') ['dbz_answers_lui', 'dbz_pending_lui', 'dbz_welcomed_lui'].forEach((k) => localStorage.removeItem(k));
+    if (asked === 'test') ['dbz_answers_lui', 'dbz_pending_lui', 'dbz_welcomed_lui', 'dbz_form_lui', 'dbz_dragon_lui', 'dbz_intro_power_lui', 'dbz_intro_dragon_lui'].forEach((k) => localStorage.removeItem(k));
   }
   const PLAYER = localStorage.getItem('dbz_player') || 'lui';
   const TEST = PLAYER === 'test';
@@ -491,6 +491,8 @@
       }
     } else if (S.view === 'power') {
       renderPower();
+    } else if (S.view === 'dragon') {
+      renderDragon();
     } else {
       renderHistory();
     }
@@ -773,7 +775,7 @@
       S.dragon = await res.json();
       saveDragon();
       updatePowerDot();
-      if (S.view === 'power' && $('#shenron').hidden) renderPower();
+      if (S.view === 'dragon' && $('#shenron').hidden) renderDragon();
     } catch { /* hors ligne : on garde ce qu'on avait */ }
   }
 
@@ -812,12 +814,41 @@
       <g fill="#D0352B">${STARS[n].map(([x, y]) => star(x, y, R)).join('')}</g></svg>`;
   }
 
-  function renderPower(fresh) {
+  // Bouton pour revoir la présentation de Saika, en haut des menus Transformation et Invocation.
+  function introBtn(v) {
+    return `<button type="button" class="intro-btn" data-intro="${v}"><img src="img/avatar-1.jpg" alt="" width="40" height="40">Revoir l'explication</button>`;
+  }
+
+  // Menu Transformation : on ne voit que les formes atteintes et, floue, la prochaine.
+  function renderPower() {
     const p = power();
     const k = formIndex(p.energy);
     const f = FORMS[k];
     const next = FORMS[k + 1];
     const pct = next ? ((p.energy - f.min) / (next.min - f.min)) * 100 : 100;
+    const shown = FORMS.slice(0, k + 2);
+    $('#powerView').innerHTML = `
+      ${introBtn('power')}
+      <div class="pw-hero" style="--aura:${f.aura}">
+        <div class="pw-avatar"><img src="img/lui-${k}.jpg" alt="Ton avatar en ${esc(f.name)}" width="400" height="400"></div>
+        <h1 class="pw-form">${esc(f.name)}</h1>
+        <div class="pw-meter">
+          <div class="pw-energy"><b>${p.energy}</b> d'énergie</div>
+          <div class="pw-bar" role="progressbar" aria-valuemin="${f.min}" aria-valuemax="${next ? next.min : p.energy}" aria-valuenow="${p.energy}"><i style="width:${Math.max(3, pct)}%"></i></div>
+          <p>${next ? `Prochaine transformation dans <b>${next.min - p.energy}</b> d'énergie.` : 'Puissance maximale : tu es le plus fort de tous les univers !'}</p>
+        </div>
+        <p class="pw-rule">Chaque bonne réponse donne de l'énergie : 1 si facile, 2 si moyenne, 3 si difficile.</p>
+      </div>
+      <section class="panel pw-forms"><h2>Tes transformations</h2><div class="pw-grid">
+        ${shown.map((x, i) => `<div class="pw-f${i <= k ? ' is-on' : ''}${i === k ? ' is-now' : ''}" style="--aura:${x.aura}">
+          <span class="pw-f-img"><img src="img/lui-${i}.jpg" alt="" loading="lazy" width="400" height="400"></span>
+          <span class="pw-f-name">${i <= k ? esc(x.name) : '???'}</span><small>${i <= k ? (x.min ? `${x.min} d'énergie` : 'Au départ') : `À ${x.min} d'énergie`}</small></div>`).join('')}
+      </div></section>`;
+  }
+
+  // Menu Invocation : boules de cristal, Shenron et vœux.
+  function renderDragon(fresh) {
+    const p = power();
     const slots = [1, 2, 3, 4, 5, 6, 7].map((n) => (n <= p.inHand
       ? `<span class="pw-ball is-on${fresh === n ? ' is-new' : ''}" title="Boule à ${n} étoile${n > 1 ? 's' : ''}">${ballSVG(n)}</span>`
       : `<span class="pw-ball"><b>${n}</b></span>`)).join('');
@@ -832,25 +863,14 @@
     const wishes = p.wishes.length ? `<section class="panel pw-wishes"><h2>Tes vœux</h2><ul>${p.wishes.map((w) => `<li>
         <p>${txt(w.wish)}</p><small>${frDate(w.created_at.slice(0, 10), true)} · ${w.granted_at ? '<b class="ok">Exaucé !</b>' : 'Saika s\'en occupe…'}</small></li>`).join('')}</ul></section>` : '';
 
-    $('#powerView').innerHTML = `
-      <div class="pw-hero" style="--aura:${f.aura}">
-        <div class="pw-avatar"><img src="img/lui-${k}.jpg" alt="Ton avatar en ${esc(f.name)}" width="400" height="400"></div>
-        <h1 class="pw-form">${esc(f.name)}</h1>
-        <div class="pw-meter">
-          <div class="pw-energy"><b>${p.energy}</b> d'énergie</div>
-          <div class="pw-bar" role="progressbar" aria-valuemin="${f.min}" aria-valuemax="${next ? next.min : p.energy}" aria-valuenow="${p.energy}"><i style="width:${Math.max(3, pct)}%"></i></div>
-          <p>${next ? `Prochaine transformation dans <b>${next.min - p.energy}</b> d'énergie.` : 'Puissance maximale : tu es le plus fort de tous les univers !'}</p>
-        </div>
-        <p class="pw-rule">Chaque bonne réponse donne de l'énergie : 1 si facile, 2 si moyenne, 3 si difficile.</p>
+    $('#dragonView').innerHTML = `
+      ${introBtn('dragon')}
+      <div class="pw-hero">
+        <div class="dg-ball">${ballSVG(Math.min(7, p.inHand + 1))}</div>
+        <h1 class="pw-form">Invoque Shenron</h1>
+        <p class="pw-rule">Échange tes points contre les boules de cristal. Réunis les 7 : Shenron exaucera un vœu.</p>
       </div>
-      <section class="panel pw-forms"><h2>Transformations</h2><div class="pw-grid">
-        ${FORMS.map((x, i) => `<div class="pw-f${i <= k ? ' is-on' : ''}${i === k ? ' is-now' : ''}" style="--aura:${x.aura}">
-          <span class="pw-f-img"><img src="img/lui-${i}.jpg" alt="" loading="lazy" width="400" height="400"></span>
-          <span class="pw-f-name">${i <= k ? esc(x.name) : '???'}</span><small>${x.min ? `${x.min} d'énergie` : 'Au départ'}</small></div>`).join('')}
-      </div></section>
       <section class="panel pw-shop">
-        <h2>Les boules de Saika</h2>
-        <p>Échange tes points contre les boules de cristal. Réunis les 7 pour invoquer Shenron : il exaucera un vœu.</p>
         <div class="pw-wallet"><b>${p.wallet}</b> point${p.wallet > 1 ? 's' : ''} à dépenser</div>
         <div class="pw-balls">${slots}</div>
         ${action}
@@ -859,7 +879,7 @@
       ${wishes}`;
   }
 
-  $('#powerView').addEventListener('click', (e) => {
+  $('#dragonView').addEventListener('click', (e) => {
     if (e.target.closest('#buyBall')) buyBall();
     else if (e.target.closest('#summonBtn')) openShenron();
   });
@@ -879,7 +899,7 @@
       saveDragon();
       SFX('coin');
       if (navigator.vibrate) navigator.vibrate(30);
-      renderPower(p.inHand + 1);
+      renderDragon(p.inHand + 1);
       updatePowerDot();
     } catch {
       toast('Pas de connexion : la boutique a besoin de réseau.');
@@ -1003,7 +1023,7 @@
     $('#shenron').hidden = true;
     $('#shenron').innerHTML = '';
     document.body.style.overflow = '';
-    renderPower();
+    renderDragon();
   }
 
   // ---------- Navigation ----------
@@ -1018,10 +1038,13 @@
     $('#pathView').hidden = v !== 'path';
     $('#historyView').hidden = v !== 'history';
     $('#powerView').hidden = v !== 'power';
+    $('#dragonView').hidden = v !== 'dragon';
     if (v === 'path') renderPath(true);
-    else if (v === 'power') { renderPower(); window.scrollTo(0, 0); pullDragon(); }
+    else if (v === 'power') { renderPower(); window.scrollTo(0, 0); }
+    else if (v === 'dragon') { renderDragon(); window.scrollTo(0, 0); pullDragon(); }
     else { renderHistory(); window.scrollTo(0, 0); }
     renderNotif();
+    showIntro(v);
   }
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { SFX('tap'); switchView(t.dataset.view); }));
 
@@ -1050,9 +1073,9 @@
   $('#brandBtn').addEventListener('click', () => switchView('path'));
 
   // ---------- Accueil et mode test ----------
-  // Dialogue d'accueil : une réplique par écran, l'avatar change selon ce qui est dit.
-  function showWelcome() {
-    const steps = CFG.WELCOME;
+  // Dialogue avec l'avatar de Saika : une réplique par écran, l'avatar change selon ce qui est dit.
+  // Sert à l'accueil et à la présentation des menus Transformation et Invocation.
+  function showDialog(steps, onDone) {
     const face = $('#welcomeFace'), line = $('#welcomeLine'), go = $('#welcomeGo'), dots = $('#welcomeDots');
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     steps.forEach((st) => { new Image().src = `img/avatar-${st.avatar}.jpg`; });
@@ -1084,14 +1107,11 @@
     const next = () => {
       if (timer) { finish(); return; } // premier appui : on affiche toute la réplique
       if (i < steps.length - 1) { SFX('tap'); show(i + 1); return; }
-      localStorage.setItem(KEY_WELCOME, '1');
-      SFX('start');
-      setTimeout(renderNotif, 900);
       $('#welcome').hidden = true;
-      setTimeout(checkForm, 400);
+      onDone();
     };
-    go.addEventListener('click', next);
-    line.addEventListener('click', () => { if (timer) finish(); });
+    go.onclick = next;
+    line.onclick = () => { if (timer) finish(); };
     $('#welcome').hidden = false;
     // La bulle prend la hauteur de la plus longue réplique : rien ne saute d'un écran à l'autre.
     const tallest = Math.max(...steps.map((st) => {
@@ -1102,6 +1122,26 @@
     line.style.setProperty('--line-h', `${tallest + 34}px`);
     show(0);
   }
+
+  function showWelcome() {
+    showDialog(CFG.WELCOME, () => {
+      localStorage.setItem(KEY_WELCOME, '1');
+      SFX('start');
+      setTimeout(renderNotif, 900);
+      setTimeout(checkForm, 400);
+    });
+  }
+  // Présentation d'un menu par Saika : une seule fois, puis avec le bouton « Revoir l'explication ».
+  const INTROS = { power: CFG.INTRO_TRANSFORMATION, dragon: CFG.INTRO_INVOCATION };
+  function showIntro(v, force) {
+    const key = `dbz_intro_${v}_${PLAYER}`;
+    if (!INTROS[v] || (!force && localStorage.getItem(key)) || !$('#welcome').hidden) return;
+    showDialog(INTROS[v], () => { localStorage.setItem(key, '1'); SFX('start'); });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-intro]');
+    if (b) { SFX('tap'); showIntro(b.dataset.intro, true); }
+  });
 
   if (!localStorage.getItem(KEY_WELCOME)) showWelcome();
 
@@ -1160,6 +1200,8 @@
       renderScore(); renderPath(true);
       if (S.view === 'history') renderHistory();
       if (S.view === 'power') renderPower();
+      if (S.view === 'dragon') renderDragon();
+      ['power', 'dragon'].forEach((v) => localStorage.removeItem(`dbz_intro_${v}_${PLAYER}`));
       toast('Réponses de test effacées.');
     });
   }
@@ -1173,7 +1215,7 @@
     flush();
     if (changed && $('#quiz').hidden) {
       renderScore();
-      if (S.view === 'path') renderPath(true); else if (S.view === 'power') renderPower(); else renderHistory();
+      if (S.view === 'path') renderPath(true); else if (S.view === 'power') renderPower(); else if (S.view === 'dragon') renderDragon(); else renderHistory();
     }
     if ($('#quiz').hidden) checkForm();
   });
