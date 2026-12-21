@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Serpent test</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2A1A5E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Serpent test">
+  <link rel="manifest" href="manifest-test.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>
+    // Page d'installation du mode test. L'icône ajoutée depuis cette page rouvre toujours ici :
+    // on met le téléphone en mode test, puis on ouvre l'appli.
+    (function () {
+      localStorage.setItem('dbz_player', 'test');
+      ['dbz_answers_lui', 'dbz_pending_lui', 'dbz_welcomed_lui', 'dbz_form_lui', 'dbz_dragon_lui', 'dbz_intro_power_lui', 'dbz_intro_dragon_lui']
+        .forEach(function (k) { localStorage.removeItem(k); });
+      var installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      if (installed) location.replace('./?joueur=test');
+    })();
+  </script>
+  <style>
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      box-sizing: border-box; font: 500 17px/1.45 system-ui, sans-serif; color: #24123D;
+      background: linear-gradient(180deg, #8E2FB8 0%, #D24FC0 50%, #F58BB0 100%);
+    }
+    main { max-width: 380px; background: #FFF8EC; border: 3px solid #24123D; border-radius: 20px; padding: 22px 22px 18px; box-shadow: 5px 5px 0 #24123D; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0 0 12px; }
+    ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin-bottom: 8px; }
+    a { color: #8E2FB8; font-weight: 700; }
+    small { display: block; color: #4C4266; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Installer le mode test</h1>
+    <p>Ce téléphone est maintenant en mode test : tes réponses ne comptent pas dans son score.</p>
+    <ol>
+      <li>Appuie sur le bouton <b>Partager</b> de Safari, puis sur <b>Sur l'écran d'accueil</b>.</li>
+      <li>Ouvre l'appli depuis la nouvelle icône <b>« Serpent test »</b>.</li>
+      <li>Active les notifications, sur le chemin ou en bas de l'historique.</li>
+    </ol>
+    <p><a href="./?joueur=test">Ouvrir l'appli dans Safari</a></p>
+    <small>Garde ce lien pour toi : c'est l'entrée du mode test.</small>
+  </main>
+</body>
+</html>

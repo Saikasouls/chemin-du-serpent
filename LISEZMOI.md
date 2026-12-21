@@ -42,7 +42,7 @@ N'utilise que des musiques libres de droits : l'appli est publique.
 - Il les active avec la carte « Une notification chaque jour ? » sur le chemin, ou plus tard en bas de l'historique.
 - Sur Android, ça marche directement dans Chrome. Sur iPhone, il faut d'abord ajouter l'appli à l'écran d'accueil.
 - En mode test, le badge Test propose « Recevoir une notification de test ».
-- Pour les recevoir sur ton iPhone : ouvre le lien avec `?joueur=test` dans Safari, ajoute l'appli à l'écran d'accueil depuis cette page, ouvre-la depuis son icône (« Serpent test »), puis active les notifications. L'appli installée garde le mode test (manifeste `manifest-test.webmanifest`).
+- Pour les recevoir sur ton iPhone : ouvre `test.html` dans Safari (https://saikasouls.github.io/chemin-du-serpent/test.html), ajoute-la à l'écran d'accueil depuis cette page, ouvre l'appli depuis l'icône « Serpent test », puis active les notifications. L'icône rouvre toujours `test.html`, qui remet le téléphone en mode test avant d'ouvrir l'appli.
 - L'envoi est fait par Supabase : la fonction `daily-push` (dossier `supabase/functions`), lancée toutes les heures par la tâche planifiée `question-du-jour`. Les clés secrètes sont dans le coffre (Vault) de Supabase, jamais dans ce dossier.
 - Si tu changes les dates ou les thèmes des questions, lance aussi `node tools/build-days.mjs` (il refait `supabase/functions/daily-push/days.ts`), puis redéploie la fonction `daily-push`.
 

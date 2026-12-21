@@ -3,7 +3,7 @@
   "short_name": "Serpent test",
   "description": "Une question Dragon Ball par jour.",
   "lang": "fr",
-  "start_url": "./?joueur=test",
+  "start_url": "./test.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
